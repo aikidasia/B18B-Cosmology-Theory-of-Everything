@@ -1,0 +1,1111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Cosmic Discovery Council</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #070d1a;
+      --panel-bg: rgba(11, 20, 38, 0.88);
+      --panel-solid: #0d182d;
+      --panel-border: rgba(96, 165, 250, 0.34);
+      --gold: #fbbf24;
+      --cyan: #38bdf8;
+      --violet: #a78bfa;
+      --emerald: #34d399;
+      --rose: #f472b6;
+      --danger: #f87171;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --font-ui: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Space Mono', ui-monospace, monospace;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      user-select: none;
+    }
+
+    #board-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    /* Overlay container */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+      gap: 8px;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 8px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .hud-emblem {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.45));
+    }
+
+    .hud-title-wrap {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .hud-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .hud-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 28, 52, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 5px 10px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .stat-value.gold { color: var(--gold); }
+    .stat-value.cyan { color: var(--cyan); }
+    .stat-value.emerald { color: var(--emerald); }
+    .stat-value.danger { color: var(--danger); }
+
+    .trust-bar-wrap {
+      width: 64px;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .trust-bar-fill {
+      height: 100%;
+      width: 75%;
+      background: linear-gradient(90deg, #34d399, #38bdf8);
+      border-radius: 99px;
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: rgba(18, 33, 61, 0.92);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--cyan);
+      background: rgba(30, 58, 102, 0.95);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Middle transparent board area (lets canvas shine & receive mystery clicks) */
+    #board-spacer {
+      flex: 1 1 auto;
+      min-height: 110px;
+      position: relative;
+      pointer-events: none;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    #board-hint-chip {
+      align-self: flex-start;
+      background: rgba(11, 20, 38, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      color: #cbd5e1;
+      backdrop-filter: blur(4px);
+    }
+
+    /* Bottom Command Deck: Facility Cards + Council Directive + Advance Cycle */
+    #bottom-deck {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    #facilities-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .facility-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 13px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      backdrop-filter: blur(8px);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .facility-card.funded {
+      border-color: rgba(56, 189, 248, 0.75);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.18);
+    }
+
+    .facility-card.shortfall-risk {
+      border-color: rgba(248, 113, 113, 0.7);
+    }
+
+    .facility-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .facility-thumb {
+      width: 46px;
+      height: 46px;
+      object-fit: contain;
+      flex-shrink: 0;
+      background: rgba(7, 13, 26, 0.65);
+      border-radius: 9px;
+      padding: 3px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .facility-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .facility-name {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--text-main);
+      line-height: 1.2;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .facility-risk {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .risk-badge {
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--gold);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    .risk-badge.low {
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--emerald);
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+
+    .risk-badge.high {
+      background: rgba(248, 113, 113, 0.18);
+      color: var(--danger);
+      border-color: rgba(248, 113, 113, 0.4);
+    }
+
+    .facility-targets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .target-chip {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(15, 28, 52, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text-main);
+    }
+
+    .facility-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 4px;
+      border-top: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-btn {
+      width: 44px;
+      height: 36px;
+      min-height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      background: rgba(22, 41, 76, 0.95);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .step-btn:hover:not(:disabled) {
+      background: rgba(37, 73, 130, 0.95);
+      border-color: var(--cyan);
+    }
+
+    .step-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    .step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .tier-readout {
+      text-align: center;
+      min-width: 58px;
+    }
+
+    .tier-label {
+      font-size: 11px;
+      color: var(--cyan);
+      font-weight: 700;
+      display: block;
+    }
+
+    .tier-cost {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--gold);
+      display: block;
+    }
+
+    .info-mini-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 28, 52, 0.85);
+      color: #cbd5e1;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .info-mini-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Action Bar (Directives + Advance Cycle) */
+    #action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 13px;
+      padding: 8px 12px;
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+    }
+
+    .directives-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex: 1 1 auto;
+    }
+
+    .directive-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .directive-btn {
+      min-height: 40px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 28, 52, 0.9);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .directive-btn:hover {
+      border-color: var(--gold);
+    }
+
+    .directive-btn.active {
+      background: rgba(251, 191, 36, 0.2);
+      border-color: var(--gold);
+      color: #fef08a;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.25);
+    }
+
+    .primary-cta {
+      min-height: 44px;
+      padding: 10px 20px;
+      border-radius: 11px;
+      border: 1px solid rgba(56, 189, 248, 0.8);
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(2, 132, 199, 0.45);
+      transition: transform 0.12s ease, filter 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .primary-cta:hover {
+      filter: brightness(1.12);
+    }
+
+    .primary-cta:active {
+      transform: scale(0.97);
+    }
+
+    .primary-cta.gold-cta {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      border-color: #fde68a;
+      color: #0b1324;
+      box-shadow: 0 4px 20px rgba(245, 158, 11, 0.45);
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(7, 13, 26, 0.45) 0%, rgba(7, 13, 26, 0.84) 100%);
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: rgba(11, 20, 38, 0.92);
+      border: 1.5px solid rgba(251, 191, 36, 0.5);
+      border-radius: 20px;
+      padding: 26px 28px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(56, 189, 248, 0.15);
+      backdrop-filter: blur(10px);
+    }
+
+    .title-emblem {
+      width: 92px;
+      height: 92px;
+      object-fit: contain;
+      margin: 0 auto 10px;
+      display: block;
+      filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.5));
+    }
+
+    .title-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px;
+      font-size: clamp(26px, 4.5vw, 38px);
+      font-weight: 700;
+      line-height: 1.1;
+      color: #ffffff;
+      text-shadow: 0 2px 12px rgba(56, 189, 248, 0.35);
+    }
+
+    .title-desc {
+      margin: 0 0 18px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    .title-badges {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .title-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 28, 52, 0.9);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      color: #e2e8f0;
+    }
+
+    .title-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Modals (Tutorial, Explanation, Cycle Report, Glossary, End Game) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(4, 9, 20, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-card {
+      max-width: 560px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: #0d182d;
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+      color: var(--text-main);
+    }
+
+    .modal-card.gold-border {
+      border-color: rgba(251, 191, 36, 0.75);
+    }
+
+    .modal-card.danger-border {
+      border-color: rgba(248, 113, 113, 0.75);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .modal-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 3px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .modal-body {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: #dbeafe;
+    }
+
+    .modal-body p {
+      margin: 0 0 10px;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* Interactive Tutorial Banner (in-flow non-overlapping bar) */
+    #tutorial-card {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      background: rgba(11, 22, 44, 0.96);
+      border: 1.5px solid var(--gold);
+      border-radius: 13px;
+      padding: 10px 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 0 20px rgba(251, 191, 36, 0.2);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tutorial-copy {
+      flex: 1 1 260px;
+      min-width: 0;
+    }
+
+    .tutorial-step-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .tutorial-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 3px;
+      color: #ffffff;
+    }
+
+    .tutorial-text {
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: #e2e8f0;
+      margin: 0;
+    }
+
+    .tutorial-actions {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Glossary Inline Button & List */
+    .glossary-term-btn {
+      display: inline;
+      padding: 0 4px;
+      margin: 0 1px;
+      border: none;
+      border-bottom: 1.5px dashed var(--cyan);
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      font: inherit;
+      font-weight: 700;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .glossary-term-btn:hover {
+      background: rgba(56, 189, 248, 0.28);
+      color: #ffffff;
+    }
+
+    .glossary-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .glossary-item {
+      background: rgba(15, 28, 52, 0.85);
+      border: 1px solid rgba(96, 165, 250, 0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-item-title {
+      font-weight: 700;
+      color: var(--gold);
+      font-size: 15px;
+      margin-bottom: 3px;
+    }
+
+    .glossary-item-def {
+      font-size: 13.5px;
+      color: #e2e8f0;
+      line-height: 1.45;
+    }
+
+    .report-list {
+      display: grid;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .report-row {
+      background: rgba(15, 28, 52, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13.5px;
+      line-height: 1.4;
+    }
+
+    .report-row.good {
+      border-color: rgba(52, 211, 153, 0.55);
+      background: rgba(16, 48, 42, 0.55);
+    }
+
+    .report-row.warn {
+      border-color: rgba(248, 113, 113, 0.55);
+      background: rgba(65, 22, 32, 0.5);
+    }
+
+    .report-row.synergy {
+      border-color: rgba(167, 139, 250, 0.65);
+      background: rgba(45, 26, 78, 0.55);
+    }
+
+    .realworld-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 13px;
+      color: #bae6fd;
+      line-height: 1.45;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      #facilities-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .hud-subtitle {
+        display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      #ui-root {
+        padding: calc(6px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+        gap: 6px;
+      }
+      #top-hud {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .hud-title {
+        font-size: 13px;
+      }
+      .stat-pill {
+        padding: 4px 7px;
+      }
+      .stat-value {
+        font-size: 13px;
+      }
+      #board-spacer {
+        min-height: 140px;
+      }
+      #board-hint-chip {
+        font-size: 11px;
+        padding: 4px 9px;
+      }
+      #facilities-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .facility-card {
+        padding: 7px 8px;
+        gap: 4px;
+      }
+      .facility-thumb {
+        width: 34px;
+        height: 34px;
+      }
+      .facility-name {
+        font-size: 12px;
+      }
+      .step-btn {
+        width: 38px;
+        height: 36px;
+      }
+      .tier-readout {
+        min-width: 48px;
+      }
+      .directive-btn {
+        font-size: 11.5px;
+        padding: 5px 8px;
+      }
+      .primary-cta {
+        width: 100%;
+        font-size: 14px;
+      }
+    }
+
+    /* Landscape phone compact mode */
+    @media (max-height: 460px) and (orientation: landscape) {
+      #ui-root {
+        padding: 4px 8px;
+        gap: 4px;
+      }
+      #top-hud {
+        padding: 4px 8px;
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+      .hud-brand {
+        display: none;
+      }
+      .hud-stats {
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+      .stat-pill {
+        padding: 3px 6px;
+      }
+      .stat-value {
+        font-size: 12px;
+      }
+      .icon-btn {
+        min-height: 34px;
+        min-width: 38px;
+        padding: 0 9px;
+        font-size: 12px;
+      }
+      #tutorial-card {
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      .tutorial-title {
+        font-size: 13px;
+      }
+      .tutorial-text {
+        font-size: 11.5px;
+        line-height: 1.3;
+      }
+      #board-spacer {
+        min-height: 64px;
+      }
+      #facilities-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .facility-card {
+        padding: 5px 7px;
+        gap: 3px;
+      }
+      .facility-thumb {
+        width: 28px;
+        height: 28px;
+      }
+      .facility-targets {
+        display: none;
+      }
+      .step-btn {
+        width: 32px;
+        height: 28px;
+        min-height: 28px;
+        font-size: 14px;
+      }
+      #action-bar {
+        padding: 4px 8px;
+      }
+      .directive-btn {
+        min-height: 30px;
+        padding: 3px 8px;
+        font-size: 11px;
+      }
+      .primary-cta {
+        min-height: 32px;
+        padding: 5px 12px;
+        font-size: 12.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="board-canvas" aria-label="Cosmic Discovery Council Observatory Board"></canvas>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <header id="top-hud" class="interactive hidden">
+      <div class="hud-brand">
+        <img class="hud-emblem" src="assets/sprites/council_emblem.png" alt="Council Emblem">
+        <div class="hud-title-wrap">
+          <div class="hud-title">Cosmic Discovery Council</div>
+          <div class="hud-subtitle">Chair, Global Frontiers of Physics</div>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill" title="50-Year Grant Timeline (10 five-year cycles)">
+          <span class="stat-label">Year</span>
+          <span id="hud-year" class="stat-value cyan">2025</span>
+          <span id="hud-cycle" class="stat-label">(1/10)</span>
+        </div>
+        <div class="stat-pill" title="Remaining Grant Budget this 5-year cycle">
+          <span class="stat-label">Grant</span>
+          <span id="hud-budget" class="stat-value gold">$14B</span>
+        </div>
+        <div class="stat-pill" title="Public Trust in Global Physics Research">
+          <span class="stat-label">Trust</span>
+          <span id="hud-trust" class="stat-value emerald">75%</span>
+          <div class="trust-bar-wrap"><div id="hud-trust-bar" class="trust-bar-fill"></div></div>
+        </div>
+        <div class="stat-pill" title="Mysteries Solved">
+          <span class="stat-label">Solved</span>
+          <span id="hud-solved" class="stat-value">0/5</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-glossary" class="icon-btn" type="button" title="Plain-Language Physics Glossary">Glossary</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">Sound: On</button>
+      </div>
+    </header>
+
+    <!-- Interactive Tutorial Card (in-flow, never overlaps HUD or cards) -->
+    <div id="tutorial-card" class="hidden" role="dialog" aria-live="polite">
+      <div class="tutorial-copy">
+        <div id="tutorial-step-tag" class="tutorial-step-tag">Step 1 of 4</div>
+        <h2 id="tutorial-title" class="tutorial-title">Welcome, Council Chair</h2>
+        <p id="tutorial-text" class="tutorial-text"></p>
+      </div>
+      <div class="tutorial-actions">
+        <button id="btn-tutorial-skip" class="icon-btn" type="button">Skip Tour</button>
+        <button id="btn-tutorial-next" class="primary-cta" type="button">Next →</button>
+      </div>
+    </div>
+
+    <!-- Board Spacer (canvas mysteries live here) -->
+    <div id="board-spacer">
+      <div id="board-hint-chip" class="hidden">Tap any glowing mystery node on the board to inspect clues &amp; synergies</div>
+    </div>
+
+    <!-- Bottom Command Deck -->
+    <section id="bottom-deck" class="hidden">
+      <div id="facilities-grid"></div>
+      <div id="action-bar">
+        <div class="directives-group" id="directives-container">
+          <span class="directive-title">Council Policy:</span>
+        </div>
+        <button id="btn-advance-cycle" class="primary-cta gold-cta" type="button">Run 5-Year Cycle →</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <img class="title-emblem" src="assets/sprites/council_emblem.png" alt="Cosmic Discovery Council Emblem">
+      <div class="title-kicker">Global Frontiers of Physics Grant Council</div>
+      <h1 class="title-heading">Cosmic Discovery Council</h1>
+      <p class="title-desc">
+        Celebrate what science doesn’t know yet! Over 50 years, steer global grants across mega-experiments to unlock the five biggest unsolved mysteries of modern physics.
+      </p>
+      <div class="title-badges">
+        <span class="title-badge">50-Year Timeline</span>
+        <span class="title-badge">5 Cosmic Mysteries</span>
+        <span class="title-badge">4 Mega-Experiments</span>
+        <span class="title-badge">K–12 &amp; Family Friendly</span>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start-game" class="primary-cta gold-cta" type="button">Start 50-Year Council</button>
+        <button id="btn-continue-game" class="icon-btn hidden" type="button">Continue Saved Term</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reusable Modal Backdrop -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modal-card" class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div id="modal-kicker" class="modal-kicker">Council Briefing</div>
+          <h2 id="modal-title" class="modal-title">Title</h2>
+        </div>
+        <button id="btn-modal-close" class="icon-btn" type="button" aria-label="Close">Close</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-footer" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

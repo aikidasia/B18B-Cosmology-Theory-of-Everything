@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Milky Way Radar Atlas</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #030712;
+      --panel-bg: rgba(7, 15, 34, 0.88);
+      --panel-border: rgba(56, 189, 248, 0.34);
+      --accent-cyan: #38bdf8;
+      --accent-gold: #fbbf24;
+      --accent-magenta: #e879f9;
+      --accent-mint: #34d399;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, sans-serif;
+      user-select: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #radar-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+               max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hud-layer.hidden {
+      display: none;
+    }
+
+    /* Top HUD */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-left: 44px; /* clear top-left host menu on mobile/editor */
+    }
+
+    .mission-pill {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      max-width: 100%;
+    }
+
+    .mission-code {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--accent-gold);
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 6px;
+      padding: 2px 7px;
+      white-space: nowrap;
+    }
+
+    .mission-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .progress-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--accent-cyan);
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text-main);
+      background: rgba(15, 29, 58, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      border-radius: 8px;
+      padding: 8px 12px;
+      min-height: 38px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn:hover, .btn:focus-visible {
+      background: rgba(30, 58, 108, 0.92);
+      border-color: var(--accent-cyan);
+      outline: none;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-seg {
+      border: none;
+      background: transparent;
+      min-height: 34px;
+      padding: 5px 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .btn-seg.active {
+      background: rgba(56, 189, 248, 0.24);
+      color: #ffffff;
+      border-radius: 7px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: #7dd3fc;
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #b45309, #d97706);
+      border-color: #fcd34d;
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.4);
+      animation: pulseAmber 1.8s infinite;
+    }
+
+    @keyframes pulseAmber {
+      0%, 100% { box-shadow: 0 0 12px rgba(251, 191, 36, 0.35); }
+      50% { box-shadow: 0 0 24px rgba(251, 191, 36, 0.72); }
+    }
+
+    /* Bottom HUD */
+    .bottom-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .objective-card {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 8px 14px;
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1 1 280px;
+      max-width: 680px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .objective-text {
+      font-size: 13px;
+      line-height: 1.35;
+      color: #e2e8f0;
+    }
+
+    .objective-label {
+      display: block;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--accent-cyan);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .orbit-bar {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 12px;
+      padding: 8px 14px;
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1 1 300px;
+      max-width: 520px;
+    }
+
+    .orbit-bar.hidden {
+      display: none;
+    }
+
+    .orbit-slider-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .orbit-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: #bae6fd;
+    }
+
+    .orbit-era {
+      font-size: 11px;
+      color: var(--accent-gold);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+
+    /* Toast Feedback */
+    #feedback-toast {
+      position: fixed;
+      bottom: 92px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      pointer-events: none;
+      background: rgba(8, 20, 44, 0.94);
+      border: 1px solid var(--accent-cyan);
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      max-width: min(92vw, 560px);
+      text-align: center;
+    }
+
+    #feedback-toast.visible {
+      opacity: 1;
+    }
+    #feedback-toast.success {
+      border-color: var(--accent-mint);
+      color: #a7f3d0;
+    }
+    #feedback-toast.warn {
+      border-color: var(--accent-gold);
+      color: #fde68a;
+    }
+
+    /* Title Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(3, 8, 22, 0.42), rgba(2, 5, 14, 0.82));
+      backdrop-filter: blur(2px);
+    }
+
+    #title-overlay.hidden {
+      display: none;
+    }
+
+    .title-card {
+      width: min(520px, 94vw);
+      background: rgba(7, 15, 34, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.48);
+      border-radius: 18px;
+      padding: 26px 28px;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72), 0 0 40px rgba(56, 189, 248, 0.16);
+    }
+
+    .title-kicker {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .title-card h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 40px);
+      line-height: 1.08;
+      letter-spacing: 0.03em;
+      background: linear-gradient(90deg, #e0f2fe, #38bdf8, #e879f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-card p {
+      margin: 0 0 20px;
+      font-size: 15px;
+      line-height: 1.48;
+      color: #cbd5e1;
+    }
+
+    .title-features {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 22px;
+      text-align: center;
+    }
+
+    .feat-chip {
+      background: rgba(15, 29, 58, 0.75);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-size: 12px;
+      color: #bae6fd;
+    }
+
+    .title-btns {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .title-btns .btn {
+      min-height: 46px;
+      padding: 10px 22px;
+      font-size: 15px;
+    }
+
+    /* Modals: Wizard & Radio Tuner */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(2, 6, 18, 0.68);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: min(500px, 94vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: rgba(8, 17, 38, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: 0 20px 52px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--accent-gold);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .modal-card h2 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      color: #f8fafc;
+    }
+
+    .modal-card p {
+      margin: 0 0 14px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    .realworld-box {
+      background: rgba(56, 189, 248, 0.1);
+      border-left: 3px solid var(--accent-cyan);
+      border-radius: 0 8px 8px 0;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #e0f2fe;
+      margin-bottom: 14px;
+    }
+
+    .vocab-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .vocab-chip {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      color: #7dd3fc;
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px dashed rgba(56, 189, 248, 0.55);
+      border-radius: 999px;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+
+    .vocab-chip:hover {
+      background: rgba(14, 165, 233, 0.28);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Radio Frequency Tuner */
+    #tuner-scope {
+      width: 100%;
+      height: 104px;
+      background: #020814;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 10px;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .tuner-status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+    }
+
+    .tuner-control {
+      background: rgba(15, 29, 58, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .tuner-control-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .tuner-readout {
+      font-family: 'Space Mono', monospace;
+      color: var(--accent-gold);
+    }
+
+    .dial-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dial-row .btn {
+      min-width: 40px;
+      min-height: 38px;
+      padding: 4px 8px;
+    }
+
+    .lock-bar-track {
+      width: 100%;
+      height: 12px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .lock-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #38bdf8, #34d399);
+      transition: width 0.08s linear;
+    }
+
+    /* Glossary Drawer */
+    #glossary-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(410px, 94vw);
+      z-index: 45;
+      background: rgba(6, 13, 30, 0.97);
+      border-left: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: -12px 0 40px rgba(0, 0, 0, 0.72);
+      display: none;
+      flex-direction: column;
+    }
+
+    #glossary-drawer.open {
+      display: flex;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .drawer-header h2 {
+      margin: 0;
+      font-size: 18px;
+      color: #e0f2fe;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .glossary-item {
+      background: rgba(15, 29, 58, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .glossary-item.highlighted {
+      border-color: var(--accent-gold);
+      background: rgba(251, 191, 36, 0.12);
+    }
+
+    .glossary-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .glossary-term {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .glossary-cat {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.14);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .glossary-def {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #e2e8f0;
+      margin: 0 0 6px;
+    }
+
+    .glossary-analogy {
+      font-size: 12px;
+      line-height: 1.4;
+      color: #fde68a;
+      margin: 0 0 4px;
+    }
+
+    .glossary-tool {
+      font-size: 11px;
+      color: #94a3b8;
+      margin: 0;
+    }
+
+    /* Mobile & Compact Refinements */
+    @media (max-width: 720px) {
+      .mission-title {
+        display: none;
+      }
+      .btn {
+        min-height: 44px;
+        font-size: 13px;
+        padding: 8px 10px;
+      }
+      .btn-seg {
+        min-height: 38px;
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      .title-features {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 460px) {
+      .hud-layer {
+        padding: 6px 10px;
+      }
+      .objective-card {
+        padding: 6px 10px;
+      }
+      .title-card {
+        padding: 16px 20px;
+      }
+      .title-features {
+        display: none;
+      }
+      .modal-card {
+        padding: 12px 16px;
+        max-height: 94dvh;
+      }
+      .modal-card h2 {
+        font-size: 18px;
+        margin-bottom: 6px;
+      }
+      .modal-card p {
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+      .realworld-box {
+        padding: 6px 10px;
+        font-size: 12px;
+        margin-bottom: 8px;
+      }
+      .vocab-chips {
+        margin-bottom: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="radar-canvas" aria-label="Milky Way Dual-View Radar Atlas"></canvas>
+  </div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="hud-layer" class="hud-layer hidden">
+    <div class="top-bar">
+      <div class="mission-pill" id="mission-pill">
+        <span class="mission-code" id="hud-mission-code">MISSION 01</span>
+        <span class="mission-title" id="hud-mission-title">Anchor the Core &amp; Place Earth</span>
+        <span class="progress-badge" id="hud-progress">0/9</span>
+      </div>
+
+      <div class="top-actions">
+        <div class="segmented" role="group" aria-label="Atlas View Mode">
+          <button class="btn btn-seg active" data-view="dual" id="btn-view-dual">Dual</button>
+          <button class="btn btn-seg" data-view="topdown" id="btn-view-topdown">Top-Down</button>
+          <button class="btn btn-seg" data-view="edgeon" id="btn-view-edgeon">Edge-On</button>
+        </div>
+        <button class="btn" id="btn-glossary" title="Open K-12 Astronomy Glossary">Glossary</button>
+        <button class="btn" id="btn-mute" title="Toggle Sound">Audio: On</button>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="objective-card" id="objective-card">
+        <div class="objective-text">
+          <span class="objective-label" id="hud-obj-label">ACTIVE OBJECTIVE</span>
+          <span id="hud-obj-text">Tap or click Sgr A* at the bright golden center (0 ly).</span>
+        </div>
+        <button class="btn btn-amber" id="btn-open-tuner" style="display: none;">Radio Tuner</button>
+        <button class="btn" id="btn-replay-guide" title="Show Mission Guide">Guide</button>
+      </div>
+
+      <div class="orbit-bar hidden" id="orbit-bar">
+        <button class="btn btn-primary" id="btn-orbit-play">Play Orbit</button>
+        <div class="orbit-slider-wrap">
+          <div class="orbit-meta">
+            <span>GALACTIC YEAR ORBIT</span>
+            <span id="orbit-myr-readout">0 / 230 Myr</span>
+          </div>
+          <input type="range" id="orbit-slider" min="0" max="230" step="1" value="0" aria-label="Galactic Orbit Million Years">
+          <div class="orbit-era" id="orbit-era-label">Today (0 Myr) — Earth in the Orion Spur</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="feedback-toast" role="status" aria-live="polite"></div>
+
+  <!-- Title Overlay over live animated Milky Way -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">K–12 Interactive Astronomy Cartography</div>
+      <h1>MILKY WAY RADAR ATLAS</h1>
+      <p>
+        Chart our home galaxy from inside its dusty disk—using <strong>Gaia parallax</strong>,
+        <strong>21-cm radio hydrogen sweeps</strong>, and <strong>gamma-ray Fermi Bubble</strong> maps.
+      </p>
+      <div class="title-features">
+        <div class="feat-chip">Dual Top-Down &amp; Edge-On Radar</div>
+        <div class="feat-chip">21-cm Radio Dust-Storm Tuner</div>
+        <div class="feat-chip">230-Myr Galactic Orbit Lab</div>
+      </div>
+      <div class="title-btns">
+        <button class="btn btn-primary" id="btn-start">Start Mapping</button>
+        <button class="btn" id="btn-continue" style="display: none;">Continue Atlas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step-by-step Educational Wizard Modal -->
+  <div id="wizard-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-badge" id="wiz-badge">STEP 1 OF 3</div>
+      <h2 id="wiz-title">Welcome Cartographer</h2>
+      <p id="wiz-body"></p>
+      <div class="realworld-box" id="wiz-realworld"></div>
+      <div class="vocab-chips" id="wiz-vocab"></div>
+      <div class="modal-footer">
+        <button class="btn" id="wiz-skip" style="display: none;">Skip Tutorial</button>
+        <button class="btn btn-primary" id="wiz-action">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 21-cm Radio Frequency Tuner Modal -->
+  <div id="tuner-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-badge">21-CM RADIO TELESCOPE RECEIVER</div>
+      <h2>Pierce the Cosmic Dust Storm</h2>
+      <p>
+        Dial into the <strong>21-cm Hydrogen Line (1420.4 MHz)</strong> and tune the
+        <strong>Dust Filter</strong> until the crackling static clears into a pure harmonic hum!
+      </p>
+      <canvas id="tuner-scope" width="440" height="104"></canvas>
+      <div class="tuner-status-row">
+        <span id="tuner-signal-label" style="color: #fbbf24;">STATIC INTERFERENCE</span>
+        <span id="tuner-lock-pct">LOCK: 0%</span>
+      </div>
+      <div class="lock-bar-track">
+        <div class="lock-bar-fill" id="tuner-lock-fill"></div>
+      </div>
+
+      <div class="tuner-control">
+        <div class="tuner-control-head">
+          <span>Radio Frequency (Target: 1420.4 MHz)</span>
+          <span class="tuner-readout" id="tuner-freq-val">1392.0 MHz</span>
+        </div>
+        <div class="dial-row">
+          <button class="btn" id="btn-freq-down" aria-label="Decrease Frequency">−</button>
+          <input type="range" id="slider-freq" min="1380" max="1460" step="0.2" value="1392">
+          <button class="btn" id="btn-freq-up" aria-label="Increase Frequency">+</button>
+        </div>
+      </div>
+
+      <div class="tuner-control">
+        <div class="tuner-control-head">
+          <span>Dust Noise Filter / Gain (Sweet Spot ~68%)</span>
+          <span class="tuner-readout" id="tuner-gain-val">28%</span>
+        </div>
+        <div class="dial-row">
+          <button class="btn" id="btn-gain-down" aria-label="Decrease Filter">−</button>
+          <input type="range" id="slider-gain" min="0" max="100" step="1" value="28">
+          <button class="btn" id="btn-gain-up" aria-label="Increase Filter">+</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn" id="btn-tuner-close">Close Tuner</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Accessible K-12 Glossary Drawer -->
+  <aside id="glossary-drawer" aria-label="Astronomy Glossary">
+    <div class="drawer-header">
+      <h2>Astronomy Glossary</h2>
+      <button class="btn" id="btn-glossary-close">Close</button>
+    </div>
+    <div class="drawer-body" id="glossary-list"></div>
+  </aside>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

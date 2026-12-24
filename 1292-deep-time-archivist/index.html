@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Deep Time Archivist — Cosmic Timeline of the Deep Future</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #090b1a;
+      --bg-panel: rgba(14, 17, 38, 0.88);
+      --bg-panel-solid: #111530;
+      --bg-card: rgba(24, 28, 60, 0.92);
+      --border-gold: rgba(232, 198, 120, 0.38);
+      --border-violet: rgba(164, 140, 255, 0.34);
+      --text-primary: #f4f1ff;
+      --text-muted: #b9b5d6;
+      --accent-gold: #f5ce78;
+      --accent-cyan: #7be3f6;
+      --accent-violet: #b694ff;
+      --accent-amber: #f2a65a;
+      --accent-rose: #f2798f;
+      --accent-emerald: #6ee7b7;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: 'Spectral', Georgia, serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    #game-canvas.dragging {
+      cursor: grabbing;
+    }
+    #game-canvas.placing {
+      cursor: crosshair;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .mono {
+      font-family: 'SpaceMono', monospace;
+    }
+
+    /* Title Screen Overlay */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(22, 24, 58, 0.45) 0%, rgba(8, 10, 26, 0.86) 100%);
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 620px;
+      width: 100%;
+      text-align: center;
+      padding: 32px 28px;
+      border-radius: 20px;
+      background: linear-gradient(165deg, rgba(18, 22, 52, 0.92), rgba(11, 13, 34, 0.94));
+      border: 1px solid var(--border-gold);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 40px rgba(140, 110, 255, 0.16);
+    }
+
+    .title-eyebrow {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      margin-bottom: 10px;
+    }
+
+    .title-heading {
+      margin: 0 0 12px;
+      font-size: clamp(32px, 5vw, 52px);
+      line-height: 1.08;
+      font-weight: 700;
+      color: #fffaf0;
+      text-shadow: 0 2px 18px rgba(245, 206, 120, 0.3);
+    }
+
+    .title-subtitle {
+      margin: 0 auto 22px;
+      max-width: 500px;
+      font-size: clamp(15px, 2.2vw, 18px);
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .era-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .era-pill-preview {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-primary);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: 1px solid rgba(245, 206, 120, 0.75);
+      background: linear-gradient(135deg, #d8a245 0%, #f5ce78 52%, #c98c35 100%);
+      color: #141225;
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 18px;
+      padding: 13px 28px;
+      min-height: 48px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(245, 206, 120, 0.28);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 28px rgba(245, 206, 120, 0.42);
+      outline: none;
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid var(--border-violet);
+      background: rgba(29, 34, 74, 0.85);
+      color: var(--text-primary);
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 16px;
+      min-height: 44px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-secondary:hover, .btn-secondary:focus-visible {
+      background: rgba(54, 62, 124, 0.92);
+      border-color: var(--accent-gold);
+      outline: none;
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.97);
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) 8px calc(14px + var(--safe-left));
+      width: 100%;
+    }
+
+    .hud-cluster {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-plate {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-gold);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .hud-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .hud-value {
+      font-family: 'SpaceMono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent-gold);
+    }
+
+    .hud-era-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(26, 30, 68, 0.9);
+      color: #fff;
+    }
+
+    .era-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .hud-tool-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      min-height: 44px;
+      min-width: 44px;
+      justify-content: center;
+      border-radius: 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-violet);
+      color: var(--text-primary);
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .hud-tool-btn:hover, .hud-tool-btn:focus-visible {
+      border-color: var(--accent-gold);
+      background: rgba(42, 46, 98, 0.95);
+      outline: none;
+    }
+
+    .hud-tool-btn.highlight {
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 16px rgba(245, 206, 120, 0.35);
+    }
+
+    /* Tutorial Flight Overlay */
+    #tutorial-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 20px 16px calc(22px + var(--safe-bottom));
+      pointer-events: none;
+    }
+
+    .tutorial-card {
+      pointer-events: auto;
+      max-width: 660px;
+      width: 100%;
+      padding: 20px 24px;
+      border-radius: 18px;
+      background: linear-gradient(165deg, rgba(16, 20, 48, 0.94), rgba(10, 12, 32, 0.96));
+      border: 1px solid var(--border-gold);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
+    }
+
+    .tutorial-step-tag {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 6px;
+    }
+
+    .tutorial-title {
+      margin: 0 0 8px;
+      font-size: clamp(20px, 3vw, 26px);
+      color: var(--accent-gold);
+    }
+
+    .tutorial-body {
+      margin: 0 0 16px;
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--text-primary);
+    }
+
+    .tutorial-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Feedback Banner */
+    #feedback-banner {
+      align-self: center;
+      max-width: 640px;
+      width: calc(100% - 28px);
+      margin: 6px auto 0;
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: rgba(16, 20, 48, 0.94);
+      border: 1px solid var(--accent-gold);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    #feedback-banner.hint {
+      border-color: var(--accent-amber);
+    }
+
+    #feedback-banner.success {
+      border-color: var(--accent-emerald);
+    }
+
+    .feedback-text {
+      font-size: 15px;
+      line-height: 1.4;
+      color: var(--text-primary);
+    }
+
+    /* Bottom Dock: Era Jump Bar + Milestone Tray */
+    #bottom-dock {
+      width: 100%;
+      padding: 0 calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dock-controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .era-jump-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .era-jump-btn {
+      appearance: none;
+      padding: 6px 11px;
+      min-height: 36px;
+      border-radius: 999px;
+      background: rgba(16, 20, 44, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text-muted);
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .era-jump-btn.active {
+      color: #fff;
+      border-color: var(--accent-gold);
+      background: rgba(48, 44, 96, 0.94);
+    }
+
+    .era-jump-btn.locked {
+      opacity: 0.65;
+    }
+
+    .zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .zoom-btn {
+      appearance: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-violet);
+      color: var(--text-primary);
+      font-family: 'SpaceMono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .zoom-btn:hover {
+      border-color: var(--accent-gold);
+    }
+
+    #tray-panel {
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-gold);
+      border-radius: 16px;
+      padding: 10px 12px;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(8px);
+    }
+
+    .tray-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .tray-header strong {
+      color: var(--accent-gold);
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    #milestone-cards {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(245, 206, 120, 0.4) transparent;
+    }
+
+    .milestone-card {
+      flex: 0 0 auto;
+      width: 204px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid rgba(182, 148, 255, 0.34);
+      color: var(--text-primary);
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .milestone-card:hover {
+      border-color: var(--accent-gold);
+      transform: translateY(-2px);
+    }
+
+    .milestone-card.selected {
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 0 2px rgba(245, 206, 120, 0.4), 0 8px 20px rgba(0, 0, 0, 0.5);
+      background: rgba(44, 42, 92, 0.96);
+    }
+
+    .milestone-card.locked {
+      opacity: 0.6;
+      cursor: pointer;
+      border-style: dashed;
+    }
+
+    .milestone-card img {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      flex-shrink: 0;
+      pointer-events: none;
+    }
+
+    .milestone-card-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .milestone-card-title {
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.2;
+      color: #fffaf0;
+      margin-bottom: 3px;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .milestone-card-era {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(5, 7, 18, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-dialog {
+      max-width: 680px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      border-radius: 18px;
+      background: linear-gradient(165deg, #14193c 0%, #0c0f28 100%);
+      border: 1px solid var(--border-gold);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+      padding: 22px 24px;
+      color: var(--text-primary);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 24px;
+      color: var(--accent-gold);
+    }
+
+    .modal-subtitle {
+      margin: 4px 0 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .modal-close {
+      appearance: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .modal-close:hover {
+      border-color: var(--accent-gold);
+    }
+
+    .tab-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      appearance: none;
+      padding: 9px 14px;
+      min-height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--border-violet);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: rgba(245, 206, 120, 0.18);
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+    }
+
+    .calc-box {
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(8, 10, 26, 0.65);
+      border: 1px solid rgba(182, 148, 255, 0.24);
+      margin-bottom: 14px;
+    }
+
+    .calc-slider {
+      width: 100%;
+      accent-color: #f5ce78;
+      margin: 10px 0;
+      cursor: pointer;
+      height: 28px;
+    }
+
+    .calc-readout-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .calc-stat {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .calc-stat-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .calc-stat-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      margin-top: 4px;
+    }
+
+    .budget-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .budget-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .budget-step-btn {
+      appearance: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border-gold);
+      background: rgba(245, 206, 120, 0.12);
+      color: var(--accent-gold);
+      font-family: 'SpaceMono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .budget-step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .glossary-item {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(182, 148, 255, 0.22);
+    }
+
+    .glossary-term {
+      font-weight: 700;
+      font-size: 17px;
+      color: var(--accent-gold);
+      margin-bottom: 4px;
+    }
+
+    .glossary-plain {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      margin: 0 0 6px;
+    }
+
+    .glossary-analogy {
+      font-size: 13px;
+      color: var(--accent-cyan);
+      margin: 0;
+      font-style: italic;
+    }
+
+    /* Placement Story Modal */
+    .story-hero {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .story-hero img {
+      width: 84px;
+      height: 84px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .story-poetic {
+      font-style: italic;
+      font-size: 17px;
+      line-height: 1.5;
+      color: #ffefd0;
+      margin: 0 0 12px;
+      padding-left: 12px;
+      border-left: 3px solid var(--accent-gold);
+    }
+
+    .story-science {
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--text-primary);
+      margin: 0 0 14px;
+    }
+
+    /* Responsive tweaks for phone portrait & narrow editor pane */
+    @media (max-width: 720px) {
+      #top-hud {
+        padding: calc(8px + var(--safe-top)) 10px 4px 10px;
+        gap: 6px;
+      }
+      .hud-plate {
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      .hud-value {
+        font-size: 14px;
+      }
+      .hud-era-badge {
+        font-size: 13px;
+        padding: 5px 10px;
+      }
+      .hud-tool-btn {
+        padding: 6px 10px;
+        font-size: 11px;
+      }
+      .milestone-card {
+        width: 178px;
+        padding: 7px 8px;
+      }
+      .milestone-card img {
+        width: 36px;
+        height: 36px;
+      }
+      .milestone-card-title {
+        font-size: 13px;
+      }
+      .modal-dialog {
+        padding: 16px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      /* Phone landscape compact dock */
+      #tray-panel {
+        padding: 6px 10px;
+      }
+      .tray-header {
+        margin-bottom: 4px;
+      }
+      .milestone-card {
+        width: 174px;
+        padding: 5px 8px;
+      }
+      .milestone-card img {
+        width: 32px;
+        height: 32px;
+      }
+      .title-card {
+        padding: 18px 20px;
+      }
+      .era-pill-row {
+        margin-bottom: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Deep Time Cosmic Timeline Canvas"></canvas>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <header id="top-hud" class="hidden">
+      <div class="hud-cluster">
+        <div class="hud-plate">
+          <div class="hud-stat">
+            <span class="hud-label">Timeline Scale</span>
+            <span id="hud-exponent" class="hud-value">10^9.0 yrs</span>
+          </div>
+          <span id="hud-era-badge" class="hud-era-badge">
+            <span id="hud-era-dot" class="era-dot" style="background:#f5ce78"></span>
+            <span id="hud-era-name">Stelliferous Era</span>
+          </span>
+        </div>
+        <div class="hud-plate">
+          <div class="hud-stat">
+            <span class="hud-label">Archived</span>
+            <span id="hud-progress" class="hud-value">0 / 12</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">Score</span>
+            <span id="hud-score" class="hud-value">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-cluster">
+        <button id="btn-calculator" class="hud-tool-btn" type="button" title="Cosmic Calculator (C)">Calculator</button>
+        <button id="btn-budget" class="hud-tool-btn" type="button" title="Era Observatory Budget (B)">Budget</button>
+        <button id="btn-glossary" class="hud-tool-btn" type="button" title="Archivist Glossary (G)">Guide</button>
+        <button id="btn-mute" class="hud-tool-btn" type="button" title="Toggle Audio (M)">Sound: On</button>
+      </div>
+    </header>
+
+    <!-- Feedback Banner -->
+    <div id="feedback-banner" class="hidden" role="status" aria-live="polite">
+      <div id="feedback-text" class="feedback-text"></div>
+      <button id="feedback-close" class="btn-secondary" type="button" style="min-height:36px;padding:4px 10px;">OK</button>
+    </div>
+
+    <!-- Bottom Dock -->
+    <footer id="bottom-dock" class="hidden">
+      <div class="dock-controls-row">
+        <div id="era-jump-bar" class="era-jump-bar"></div>
+        <div class="zoom-controls">
+          <button id="btn-zoom-out" class="zoom-btn" type="button" aria-label="Zoom out timeline">−</button>
+          <button id="btn-zoom-in" class="zoom-btn" type="button" aria-label="Zoom in timeline">+</button>
+        </div>
+      </div>
+
+      <section id="tray-panel">
+        <div class="tray-header">
+          <strong id="tray-title">Uncharted Cosmic Milestones</strong>
+          <span id="tray-hint">Drag a card onto the 10^n timeline — or tap a card, then tap the timeline</span>
+        </div>
+        <div id="milestone-cards"></div>
+      </section>
+    </footer>
+  </div>
+
+  <!-- Title Screen -->
+  <div id="title-screen">
+    <div class="title-card">
+      <div class="title-eyebrow">Cosmic Atlas • 10^9 to 10^100+ Years</div>
+      <h1 class="title-heading">Deep Time Archivist</h1>
+      <p class="title-subtitle">
+        Our star-filled cosmos is still in its earliest youth. Scroll across exponential powers of ten to chart the four grand eras of the deep future.
+      </p>
+      <div class="era-pill-row">
+        <span class="era-pill-preview" style="border-color:#f5ce78;color:#f5ce78;">I. Stelliferous</span>
+        <span class="era-pill-preview" style="border-color:#f2a65a;color:#f2a65a;">II. Degenerate</span>
+        <span class="era-pill-preview" style="border-color:#b694ff;color:#b694ff;">III. Black Hole</span>
+        <span class="era-pill-preview" style="border-color:#7be3f6;color:#7be3f6;">IV. Dark Era</span>
+      </div>
+      <div class="btn-row">
+        <button id="btn-start" class="btn-primary" type="button">Begin Deep-Time Voyage</button>
+        <button id="btn-continue" class="btn-secondary hidden" type="button">Continue Archive</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tutorial Flight Overlay -->
+  <div id="tutorial-overlay" class="hidden">
+    <div class="tutorial-card">
+      <div id="tutorial-step-tag" class="tutorial-step-tag">Solar System Zoom • Step 1 of 4</div>
+      <h2 id="tutorial-title" class="tutorial-title">Our Star-Filled Youth</h2>
+      <p id="tutorial-body" class="tutorial-body"></p>
+      <div class="tutorial-actions">
+        <button id="btn-tutorial-skip" class="btn-secondary" type="button">Skip Tour</button>
+        <button id="btn-tutorial-next" class="btn-primary" type="button" style="font-size:16px;padding:10px 22px;">Next Zoom →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Container -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modal-dialog" class="modal-dialog"></div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,1321 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Multiverse Evidence Desk</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(8, 15, 36, 0.84);
+      --bg-panel-solid: rgba(10, 18, 42, 0.96);
+      --border-glass: rgba(94, 200, 255, 0.28);
+      --border-brass: rgba(245, 184, 76, 0.48);
+      --text-main: #eaf4ff;
+      --text-dim: #9db7d9;
+      --cyan: #38bdf8;
+      --teal: #2dd4bf;
+      --amber: #f59e0b;
+      --violet: #a855f7;
+      --rose: #f43f5e;
+      --font-ui: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #050a18;
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---------- TITLE OVERLAY ---------- */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(8, 16, 40, 0.42), rgba(4, 8, 22, 0.82));
+      pointer-events: auto;
+    }
+
+    .title-card {
+      width: min(640px, 94vw);
+      background: linear-gradient(160deg, rgba(11, 20, 48, 0.9), rgba(7, 13, 32, 0.94));
+      border: 1.5px solid var(--border-brass);
+      border-radius: 18px;
+      padding: 28px 30px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(56, 189, 248, 0.16);
+      backdrop-filter: blur(10px);
+    }
+
+    .title-seal {
+      width: 82px;
+      height: 82px;
+      margin: 0 auto 10px;
+      display: block;
+      filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.45));
+    }
+
+    .title-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: var(--amber);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: 0.02em;
+      color: #f4f9ff;
+      text-shadow: 0 2px 14px rgba(56, 189, 248, 0.35);
+    }
+
+    .title-sub {
+      margin: 0 auto 18px;
+      max-width: 520px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-dim);
+    }
+
+    .title-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .title-pill {
+      font-size: 12px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      color: #c5e8ff;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .btn-primary {
+      font-family: var(--font-ui);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 13px 28px;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 1.5px solid #67e8f9;
+      background: linear-gradient(135deg, #0284c7, #0d9488);
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.36);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.12);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .btn-secondary {
+      font-family: var(--font-ui);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 18px;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border-glass);
+      background: rgba(15, 28, 60, 0.8);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(28, 48, 96, 0.9);
+      border-color: var(--cyan);
+    }
+
+    /* ---------- TOP HUD BAR ---------- */
+    #hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      backdrop-filter: blur(8px);
+      flex-shrink: 0;
+      margin-bottom: 8px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hud-tier-badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid var(--border-brass);
+      color: #fde68a;
+      white-space: nowrap;
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 92px;
+    }
+
+    .hud-stat-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .hud-stat-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .rigor-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 155px;
+    }
+
+    .rigor-header {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--teal);
+    }
+
+    .rigor-track {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .rigor-fill {
+      height: 100%;
+      width: 70%;
+      background: linear-gradient(90deg, #0ea5e9, #2dd4bf);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .rigor-fill.low {
+      background: linear-gradient(90deg, #e11d48, #f59e0b);
+    }
+
+    .hud-btn {
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      min-height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border-glass);
+      background: rgba(16, 30, 66, 0.85);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(26, 48, 96, 0.92);
+    }
+
+    /* ---------- TUTORIAL BANNER ---------- */
+    #tutorial-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 14px;
+      margin-bottom: 8px;
+      border-radius: 11px;
+      background: linear-gradient(90deg, rgba(14, 116, 144, 0.92), rgba(30, 58, 138, 0.92));
+      border: 1.5px solid #67e8f9;
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.28);
+      flex-shrink: 0;
+    }
+
+    .tut-text-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tut-step-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(4, 12, 28, 0.55);
+      color: #fde047;
+      white-space: nowrap;
+    }
+
+    .tut-msg {
+      font-size: 14px;
+      line-height: 1.35;
+      color: #ffffff;
+    }
+
+    .tut-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .spotlight-pulse {
+      box-shadow: 0 0 0 2px #67e8f9, 0 0 22px rgba(56, 189, 248, 0.65) !important;
+      border-color: #67e8f9 !important;
+    }
+
+    /* ---------- MAIN DESK WORKSPACE ---------- */
+    #desk-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(300px, 1.05fr) minmax(320px, 1.25fr);
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .desk-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glass);
+      border-radius: 13px;
+      padding: 12px 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin: 0 0 8px;
+    }
+
+    /* ---------- SCANNER VIEWPORT SLOT ---------- */
+    .scanner-panel {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(6, 12, 30, 0.36);
+      backdrop-filter: none;
+    }
+
+    #scanner-slot {
+      width: 100%;
+      height: clamp(160px, 27vh, 250px);
+      border-radius: 12px;
+      position: relative;
+      cursor: crosshair;
+      background: transparent;
+      pointer-events: auto;
+    }
+
+    .scanner-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .clarity-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(45, 212, 191, 0.16);
+      color: var(--teal);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+    }
+
+    .clarity-pill.warn {
+      background: rgba(244, 63, 94, 0.18);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+
+    .anomaly-log {
+      font-size: 12px;
+      color: #a5f3fc;
+      background: rgba(14, 165, 233, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 8px;
+      padding: 6px 9px;
+      line-height: 1.35;
+    }
+
+    /* ---------- INSTRUMENT SLIDERS ---------- */
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 7px 9px;
+      border-radius: 9px;
+      background: rgba(10, 20, 46, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      margin-bottom: 7px;
+    }
+
+    .slider-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .slider-row.in-zone {
+      border-color: rgba(45, 212, 191, 0.45);
+    }
+
+    .slider-row.drifting {
+      border-color: rgba(244, 63, 94, 0.65);
+      background: rgba(46, 14, 28, 0.65);
+    }
+
+    .slider-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 13px;
+    }
+
+    .slider-status {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--teal);
+    }
+
+    .slider-row.drifting .slider-status {
+      color: #fda4af;
+    }
+
+    .slider-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nudge-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border-glass);
+      background: rgba(18, 34, 72, 0.9);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .nudge-btn:active {
+      transform: scale(0.94);
+    }
+
+    .slider-track-wrap {
+      position: relative;
+      flex: 1;
+      height: 28px;
+      display: flex;
+      align-items: center;
+    }
+
+    .slider-green-zone {
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      background: rgba(45, 212, 191, 0.25);
+      border: 1px solid rgba(45, 212, 191, 0.7);
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    input[type="range"].inst-slider {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      margin: 0;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+      height: 28px;
+    }
+
+    input[type="range"].inst-slider::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.3);
+    }
+
+    input[type="range"].inst-slider::-webkit-slider-thumb {
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      margin-top: -7px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+    }
+
+    /* ---------- CASE DOSSIER & CLASSIFICATION ---------- */
+    .case-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .case-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--amber);
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .case-source {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .case-title {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+
+    .case-summary {
+      margin: 0 0 8px;
+      font-size: 14px;
+      line-height: 1.48;
+      color: #d7e7fb;
+    }
+
+    .evidence-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      line-height: 1.42;
+      color: var(--text-dim);
+    }
+
+    .evidence-list li {
+      margin-bottom: 3px;
+    }
+
+    .vocab-chip {
+      display: inline;
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 700;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.12);
+      border: none;
+      border-bottom: 1.5px dotted #38bdf8;
+      border-radius: 4px;
+      padding: 0 4px;
+      cursor: help;
+    }
+
+    .vocab-chip:hover, .vocab-chip:focus {
+      background: rgba(56, 189, 248, 0.28);
+      color: #ffffff;
+      outline: none;
+    }
+
+    /* Model Selection Grid */
+    .model-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .model-card {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(148, 163, 184, 0.25);
+      background: rgba(11, 22, 50, 0.78);
+      color: var(--text-main);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.12s ease, background 0.12s ease, transform 0.1s ease;
+    }
+
+    .model-card:hover {
+      border-color: var(--cyan);
+      background: rgba(20, 38, 82, 0.88);
+    }
+
+    .model-card.selected {
+      border-color: var(--teal);
+      background: rgba(13, 64, 82, 0.9);
+      box-shadow: 0 0 14px rgba(45, 212, 191, 0.28);
+    }
+
+    .model-card img {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      object-fit: contain;
+    }
+
+    .model-card-name {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+
+    .model-card-tag {
+      font-size: 11px;
+      line-height: 1.25;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    /* Testability Scale Buttons */
+    .scale-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .scale-btn {
+      padding: 8px 6px;
+      min-height: 44px;
+      border-radius: 9px;
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      background: rgba(12, 24, 54, 0.82);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .scale-btn span {
+      display: block;
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    .scale-btn.selected[data-rating="proven"] {
+      border-color: #2dd4bf;
+      background: rgba(13, 148, 136, 0.32);
+    }
+
+    .scale-btn.selected[data-rating="testable"] {
+      border-color: #38bdf8;
+      background: rgba(2, 132, 199, 0.34);
+    }
+
+    .scale-btn.selected[data-rating="speculative"] {
+      border-color: #f59e0b;
+      background: rgba(217, 119, 6, 0.32);
+    }
+
+    /* Peer Review Checklist (Tier 2+) & Grant Action (Tier 3+) */
+    .workflow-box {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(16, 28, 62, 0.72);
+      border: 1px solid var(--border-brass);
+      margin-bottom: 10px;
+    }
+
+    .workflow-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #fde68a;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .pr-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      color: #e2e8f0;
+    }
+
+    .pr-item input {
+      margin-top: 3px;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--teal);
+      flex-shrink: 0;
+    }
+
+    .grant-btn-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .grant-btn {
+      padding: 8px 6px;
+      min-height: 42px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(245, 184, 76, 0.35);
+      background: rgba(14, 24, 52, 0.85);
+      color: #fef3c7;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+
+    .grant-btn.selected {
+      background: rgba(217, 119, 6, 0.36);
+      border-color: #fbbf24;
+      color: #ffffff;
+    }
+
+    .submit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .submit-hint {
+      font-size: 12px;
+      color: var(--text-dim);
+      flex: 1;
+      min-width: 140px;
+    }
+
+    /* ---------- MODALS (WIZARD, FEEDBACK, GLOSSARY, END) ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(3, 8, 22, 0.78);
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--bg-panel-solid);
+      border: 1.5px solid var(--border-brass);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+    }
+
+    .modal-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--amber);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      margin: 0 0 10px;
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .modal-body {
+      margin: 0 0 14px;
+      font-size: 15px;
+      line-height: 1.55;
+      color: #dbeafe;
+    }
+
+    .modal-takeaway {
+      padding: 10px 13px;
+      border-radius: 10px;
+      background: rgba(45, 212, 191, 0.14);
+      border: 1px solid rgba(45, 212, 191, 0.4);
+      color: #ccfbf1;
+      font-size: 14px;
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+
+    .modal-delta-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .delta-chip {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(45, 212, 191, 0.16);
+      border: 1px solid rgba(45, 212, 191, 0.45);
+      color: #5eead4;
+    }
+
+    .delta-chip.neg {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: rgba(244, 63, 94, 0.5);
+      color: #fda4af;
+    }
+
+    /* Glossary List */
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .glossary-entry {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(16, 28, 60, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+    }
+
+    .glossary-entry h4 {
+      margin: 0 0 4px;
+      font-size: 15px;
+      color: #7dd3fc;
+    }
+
+    .glossary-entry p {
+      margin: 0 0 4px;
+      font-size: 13px;
+      line-height: 1.42;
+      color: #e2e8f0;
+    }
+
+    .glossary-analogy {
+      font-size: 12px;
+      color: #fde68a;
+      font-style: italic;
+    }
+
+    /* Accessible Floating Tooltip */
+    #vocab-tooltip {
+      position: fixed;
+      z-index: 60;
+      width: min(320px, 88vw);
+      padding: 11px 13px;
+      border-radius: 11px;
+      background: rgba(8, 16, 40, 0.97);
+      border: 1.5px solid #38bdf8;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+      pointer-events: auto;
+    }
+
+    .tt-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+    }
+
+    .tt-term {
+      font-size: 14px;
+      font-weight: 700;
+      color: #7dd3fc;
+    }
+
+    .tt-close {
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      font-size: 16px;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    .tt-def {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #eef6ff;
+      margin-bottom: 6px;
+    }
+
+    .tt-analogy {
+      font-size: 12px;
+      line-height: 1.38;
+      color: #fde68a;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding-top: 5px;
+    }
+
+    /* ---------- RESPONSIVE MOBILE & NARROW PANE ---------- */
+    @media (max-width: 700px) {
+      #desk-grid {
+        grid-template-columns: 1fr;
+        grid-auto-rows: max-content;
+        overflow-y: auto;
+      }
+      .desk-col {
+        overflow-y: visible;
+      }
+      #scanner-slot {
+        height: 175px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      #ui-root {
+        padding: max(46px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)) 8px;
+      }
+      .model-grid {
+        grid-template-columns: 1fr;
+      }
+      .scale-row, .grant-btn-row {
+        grid-template-columns: 1fr;
+      }
+      .hud-stat {
+        min-width: 72px;
+      }
+      .rigor-wrap {
+        min-width: 120px;
+      }
+      .nudge-btn {
+        width: 44px;
+        height: 44px;
+      }
+    }
+    @media (max-height: 500px) {
+      #ui-root {
+        padding: 6px 10px;
+      }
+      #hud-bar {
+        padding: 5px 10px;
+        margin-bottom: 5px;
+        gap: 6px;
+      }
+      .hud-btn {
+        padding: 4px 9px;
+        min-height: 30px;
+        font-size: 12px;
+      }
+      #tutorial-banner {
+        padding: 5px 10px;
+        margin-bottom: 5px;
+      }
+      .tut-msg {
+        font-size: 12px;
+      }
+      #scanner-slot {
+        height: 135px;
+      }
+      #title-overlay {
+        padding: 10px 14px;
+      }
+      .title-card {
+        padding: 14px 20px;
+        width: min(680px, 95vw);
+      }
+      .title-seal {
+        width: 44px;
+        height: 44px;
+        margin-bottom: 4px;
+      }
+      .title-eyebrow {
+        font-size: 10px;
+        margin-bottom: 2px;
+      }
+      .title-heading {
+        font-size: 24px;
+        margin-bottom: 6px;
+      }
+      .title-sub {
+        font-size: 13px;
+        line-height: 1.35;
+        margin-bottom: 10px;
+      }
+      .title-pills {
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .title-pill {
+        font-size: 11px;
+        padding: 3px 8px;
+      }
+      .btn-primary {
+        font-size: 15px;
+        padding: 9px 22px;
+        min-height: 40px;
+      }
+      .btn-secondary {
+        font-size: 13px;
+        padding: 8px 14px;
+        min-height: 40px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- TOP HUD BAR (Hidden on Title) -->
+    <header id="hud-bar" class="interactive hidden">
+      <div class="hud-group">
+        <span id="hud-tier" class="hud-tier-badge">TIER I · Graduate Fellowship</span>
+        <div class="rigor-wrap">
+          <div class="rigor-header">
+            <span>RIGOR GAUGE</span>
+            <span id="hud-rigor-val">75%</span>
+          </div>
+          <div class="rigor-track">
+            <div id="hud-rigor-fill" class="rigor-fill" style="width: 75%"></div>
+          </div>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-stat-label">Grant Funding</span>
+          <span id="hud-funding" class="hud-stat-val">$0k / $1,000k</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-stat-label">Dossier</span>
+          <span id="hud-case-count" class="hud-stat-val">1 / 10</span>
+        </div>
+      </div>
+      <div class="hud-group">
+        <button id="btn-glossary" type="button" class="hud-btn">Glossary</button>
+        <button id="btn-mute" type="button" class="hud-btn">Sound: On</button>
+      </div>
+    </header>
+
+    <!-- INTERACTIVE TUTORIAL BANNER -->
+    <div id="tutorial-banner" class="interactive hidden">
+      <div class="tut-text-wrap">
+        <span id="tut-step-pill" class="tut-step-pill">TUTORIAL 1/4</span>
+        <span id="tut-msg" class="tut-msg">Welcome, Referee! Let's inspect your first multiverse dossier.</span>
+      </div>
+      <div class="tut-actions">
+        <button id="btn-tut-next" type="button" class="hud-btn">Got It</button>
+        <button id="btn-tut-skip" type="button" class="hud-btn">Skip</button>
+      </div>
+    </div>
+
+    <!-- MAIN EVIDENCE DESK WORKSPACE -->
+    <main id="desk-grid" class="hidden">
+      <!-- LEFT COLUMN: COSMIC SCANNER + DRIFTING INSTRUMENT SLIDERS -->
+      <section class="desk-col">
+        <div id="scanner-panel" class="panel scanner-panel interactive">
+          <div class="panel-title">
+            <span id="scanner-mode-label">LIVE CMB SKY-MAP SCANNER</span>
+            <span id="clarity-pill" class="clarity-pill">CLARITY 78%</span>
+          </div>
+          <div id="scanner-slot" aria-label="Interactive Cosmic Anomaly Scanner"></div>
+          <div class="scanner-footer">
+            <span id="scanner-hint">Balance sliders in green zone, then tap the glowing anomaly ring!</span>
+          </div>
+          <div id="anomaly-log" class="anomaly-log hidden"></div>
+        </div>
+
+        <div id="instruments-panel" class="panel interactive">
+          <div class="panel-title">
+            <span>OBSERVATORY INSTRUMENTS (ACTIVE DRIFT)</span>
+            <span id="drift-status-tag" style="font-size:11px; color:var(--text-dim);">Keep in green zone</span>
+          </div>
+          <div id="sliders-container"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: DOSSIER + MODEL CLASSIFICATION + TESTABILITY + WORKFLOW -->
+      <section class="desk-col">
+        <div id="dossier-panel" class="panel interactive">
+          <div class="case-header">
+            <span id="case-code" class="case-code">FILE #01-CMB</span>
+            <span id="case-source" class="case-source">South Pole Microwave Array</span>
+          </div>
+          <h2 id="case-title" class="case-title">Loading Dossier...</h2>
+          <p id="case-summary" class="case-summary"></p>
+          <ul id="case-bullets" class="evidence-list"></ul>
+        </div>
+
+        <div id="ruling-panel" class="panel interactive">
+          <div class="panel-title">
+            <span>1. CLASSIFY MULTIVERSE MODEL</span>
+            <span style="font-size:11px; color:var(--text-dim);">Select matching mechanism</span>
+          </div>
+          <div id="model-grid" class="model-grid"></div>
+
+          <div class="panel-title">
+            <span>2. SCIENTIFIC TESTABILITY SCALE</span>
+            <span style="font-size:11px; color:var(--text-dim);">Rate honestly</span>
+          </div>
+          <div id="scale-row" class="scale-row">
+            <button type="button" class="scale-btn" data-rating="proven">
+              Proven Physics
+              <span>Directly measured &amp; repeatable</span>
+            </button>
+            <button type="button" class="scale-btn" data-rating="testable">
+              Testable Hypothesis
+              <span>Falsifiable prediction to hunt</span>
+            </button>
+            <button type="button" class="scale-btn" data-rating="speculative">
+              Frontier Speculation
+              <span>Math/philosophy, no direct test</span>
+            </button>
+          </div>
+
+          <!-- TIER 2+: PEER REVIEW CHECKLIST -->
+          <div id="peer-review-box" class="workflow-box hidden">
+            <div class="workflow-label">3. Peer Review Checklist (Check true statements only)</div>
+            <div id="peer-review-list"></div>
+          </div>
+
+          <!-- TIER 3+: GRANT PROPOSAL EVALUATION -->
+          <div id="grant-eval-box" class="workflow-box hidden">
+            <div class="workflow-label">4. Grant Chair Funding Decision</div>
+            <div class="grant-btn-row">
+              <button type="button" class="grant-btn" data-grant="fund_observation">Fund Observation</button>
+              <button type="button" class="grant-btn" data-grant="request_revision">Request Revision</button>
+              <button type="button" class="grant-btn" data-grant="archive_philosophy">Archive as Philosophy</button>
+            </div>
+          </div>
+
+          <div class="submit-row">
+            <span id="submit-hint" class="submit-hint">Select a model and testability rating to stamp your ruling.</span>
+            <button id="btn-submit-ruling" type="button" class="btn-primary" disabled>Stamp Ruling</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <img src="assets/sprites/stamp_seal.png" alt="Cosmology Referee Seal" class="title-seal">
+      <div class="title-eyebrow">Frontier Cosmology Peer Review</div>
+      <h1 class="title-heading">Multiverse Evidence Desk</h1>
+      <p class="title-sub">
+        Step up to the observatory desk as a cosmology referee. Balance drifting instruments, hunt for circular bubble-collision bruises in the CMB, and separate proven physics from frontier speculation honestly to earn peer-reviewed grants.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">4 Multiverse Models</span>
+        <span class="title-pill">Active-Drift Instruments</span>
+        <span class="title-pill">CMB Anomaly Scanning</span>
+        <span class="title-pill">Plain-Language Glossary</span>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start-game" type="button" class="btn-primary">Start</button>
+        <button id="btn-start-skip" type="button" class="btn-secondary hidden">Skip Tutorial</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPLANATION WIZARD / FEEDBACK MODAL -->
+  <div id="info-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="modal-badge" class="modal-badge">BRIEFING</div>
+      <h2 id="modal-title" class="modal-title">Title</h2>
+      <div id="modal-deltas" class="modal-delta-row hidden"></div>
+      <p id="modal-body" class="modal-body"></p>
+      <div id="modal-takeaway" class="modal-takeaway hidden"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button id="btn-modal-ok" type="button" class="btn-primary">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOSSARY MODAL -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-badge">ACCESSIBLE VOCABULARY · K–12 &amp; PARENTS</div>
+      <h2 class="modal-title">Cosmology Plain-Language Glossary</h2>
+      <div id="glossary-list" class="glossary-grid"></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button id="btn-glossary-close" type="button" class="btn-primary">Close Glossary</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER / TENURE VICTORY MODAL -->
+  <div id="end-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="text-align:center;">
+      <img src="assets/sprites/stamp_seal.png" alt="Seal" class="title-seal">
+      <div id="end-badge" class="modal-badge">REVIEW CYCLE COMPLETE</div>
+      <h2 id="end-title" class="modal-title">Frontier Cosmology Tenure Earned!</h2>
+      <p id="end-body" class="modal-body"></p>
+      <div id="end-stats" class="modal-delta-row" style="justify-content:center;"></div>
+      <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+        <button id="btn-restart" type="button" class="btn-primary">Start New Review Cycle</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACCESSIBLE VOCABULARY TOOLTIP -->
+  <div id="vocab-tooltip" class="hidden" role="tooltip">
+    <div class="tt-head">
+      <span id="tt-term" class="tt-term">Term</span>
+      <button id="tt-close" type="button" class="tt-close" aria-label="Close tooltip">×</button>
+    </div>
+    <div id="tt-def" class="tt-def"></div>
+    <div id="tt-analogy" class="tt-analogy"></div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

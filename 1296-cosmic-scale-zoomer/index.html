@@ -1,0 +1,1130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Cosmic Scale Zoomer — 61 Orders of Magnitude</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #060814;
+      --panel-bg: rgba(9, 14, 34, 0.86);
+      --panel-border: rgba(125, 211, 252, 0.28);
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --cyan: #22d3ee;
+      --violet: #c084fc;
+      --gold: #fbbf24;
+      --amber: #f59e0b;
+      --rose: #fb7185;
+      --emerald: #34d399;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    #cosmic-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport UI overlay */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      padding-left: 44px; /* Keep clear of top-left host Play menu on phones */
+    }
+
+    .hud-plate {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    #scale-readout {
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .sci-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--cyan);
+      white-space: nowrap;
+      text-shadow: 0 0 14px rgba(34, 211, 238, 0.45);
+    }
+
+    .sci-value sup {
+      font-size: 0.65em;
+      vertical-align: super;
+      color: #f8fafc;
+    }
+
+    .scale-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    #regime-badge {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--violet);
+    }
+
+    #nearest-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 240px;
+    }
+
+    #hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .stat-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .stat-pill span.accent {
+      font-family: 'Space Mono', monospace;
+      color: var(--gold);
+    }
+
+    .icon-btn {
+      min-width: 42px;
+      min-height: 42px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--cyan);
+      background: rgba(18, 30, 68, 0.94);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn.highlight {
+      border-color: var(--gold);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+    }
+
+    /* Feedback Toast (top-center, clear of hero specimen) */
+    #feedback-toast {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 26;
+      pointer-events: auto;
+      max-width: min(560px, calc(100vw - 32px));
+      width: fit-content;
+      padding: 9px 16px;
+      border-radius: 14px;
+      background: rgba(9, 14, 34, 0.94);
+      border: 1.5px solid var(--cyan);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      text-align: center;
+      font-size: 13.5px;
+      line-height: 1.38;
+      animation: popIn 0.2s ease-out;
+    }
+
+    #feedback-toast.amber {
+      border-color: var(--amber);
+      background: rgba(38, 22, 6, 0.94);
+      color: #fef3c7;
+    }
+
+    #feedback-toast.success {
+      border-color: var(--emerald);
+      background: rgba(6, 32, 28, 0.94);
+      color: #ecfdf5;
+    }
+
+    /* Clue Bar Floating Zone (tucked cleanly above bottom dock) */
+    #mid-banners {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-top: auto;
+      margin-bottom: 8px;
+      pointer-events: none;
+    }
+
+    #clue-bar {
+      pointer-events: auto;
+      max-width: 660px;
+      width: 100%;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: rgba(11, 18, 44, 0.92);
+      border: 1.5px solid var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .clue-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .clue-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 2px;
+    }
+
+    .clue-desc {
+      font-size: 13px;
+      color: var(--text-main);
+      line-height: 1.35;
+    }
+
+    .primary-btn {
+      pointer-events: auto;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #06b6d4, #6366f1);
+      color: #ffffff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(6, 182, 212, 0.4);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover, .primary-btn:focus-visible {
+      filter: brightness(1.12);
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.96);
+    }
+
+    .secondary-btn {
+      pointer-events: auto;
+      min-height: 42px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--panel-border);
+      background: rgba(15, 23, 48, 0.9);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      border-color: var(--cyan);
+    }
+
+    /* Bottom Control Dock */
+    #bottom-dock {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 -4px 28px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Logarithmic Cosmic Ruler Slider */
+    #ruler-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nudge-btn {
+      min-width: 40px;
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: rgba(15, 23, 52, 0.9);
+      color: var(--cyan);
+      font-family: 'Space Mono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nudge-btn:active {
+      transform: scale(0.93);
+    }
+
+    #ruler-track-wrap {
+      position: relative;
+      flex: 1;
+      height: 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    #ruler-track {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(30, 41, 79, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      overflow: hidden;
+    }
+
+    #ruler-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: linear-gradient(90deg, #c084fc, #38bdf8, #fbbf24, #e879f9);
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    #ruler-bands {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .ruler-band {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      opacity: 0.85;
+    }
+
+    #ruler-thumb {
+      position: absolute;
+      top: 12px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff, #38bdf8 55%, #0284c7 100%);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.85);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    #ruler-ticks {
+      position: relative;
+      height: 18px;
+      margin-top: 6px;
+      pointer-events: none;
+    }
+
+    .ruler-tick {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      background: transparent;
+      border: none;
+      font-family: 'Space Mono', monospace;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      pointer-events: auto;
+      cursor: pointer;
+      padding: 1px 4px;
+      border-radius: 4px;
+      transition: color 0.12s ease, background 0.12s ease;
+    }
+
+    .ruler-tick:hover {
+      color: #ffffff;
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    /* Mystery Force Card Deck */
+    #force-deck {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(125, 211, 252, 0.4) transparent;
+    }
+
+    .force-card {
+      flex: 1 1 0;
+      min-width: 118px;
+      min-height: 54px;
+      padding: 7px 10px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 52, 0.85);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.14s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .force-card:hover {
+      border-color: var(--cyan);
+      background: rgba(24, 38, 82, 0.94);
+    }
+
+    .force-card.selected {
+      border-color: var(--cyan);
+      background: rgba(14, 48, 78, 0.96);
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .force-card.locked {
+      border-color: var(--emerald);
+      background: rgba(10, 42, 36, 0.78);
+      cursor: pointer;
+      opacity: 0.92;
+    }
+
+    .force-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .force-card-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .force-card-name {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.15;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .force-card-status {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .force-card.locked .force-card-status {
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+
+    /* Floating Ghost Card while dragging */
+    #drag-ghost {
+      position: fixed;
+      z-index: 60;
+      pointer-events: none;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(12, 28, 62, 0.95);
+      border: 2px solid var(--cyan);
+      box-shadow: 0 10px 30px rgba(34, 211, 238, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+
+    /* Title Overlay (over live animated cosmic world) */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(6, 10, 28, 0.52) 0%, rgba(4, 6, 18, 0.84) 100%);
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: rgba(9, 14, 36, 0.88);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 22px;
+      padding: 28px 28px 24px;
+      text-align: center;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(56, 189, 248, 0.16);
+    }
+
+    .title-kicker {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      font-weight: 700;
+      background: linear-gradient(90deg, #e0f2fe, #38bdf8, #c084fc, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .title-sub {
+      margin: 0 0 18px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .scale-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(15, 23, 52, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: #e2e8f0;
+      margin-bottom: 20px;
+    }
+
+    .title-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .title-actions .primary-btn {
+      font-size: 17px;
+      padding: 13px 28px;
+    }
+
+    /* Interactive Non-Blocking Tutorial Card */
+    #tutorial-modal {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 38;
+      width: min(500px, calc(100vw - 24px));
+      pointer-events: auto;
+    }
+
+    #tutorial-modal .modal-card {
+      padding: 14px 16px;
+      max-height: 46dvh;
+    }
+
+    #tutorial-modal .modal-title {
+      font-size: 17px;
+    }
+
+    #tutorial-modal .modal-body {
+      font-size: 13.5px;
+      line-height: 1.4;
+    }
+
+    #tutorial-modal .vocab-box {
+      margin: 8px 0;
+      padding: 8px 11px;
+      font-size: 12.5px;
+    }
+
+    #tutorial-modal .modal-footer {
+      margin-top: 10px;
+    }
+
+    /* Modals (Real-World Tools, Victory) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(4, 7, 20, 0.68);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      max-width: 540px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: rgba(10, 16, 40, 0.96);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 16px 50px rgba(0, 0, 0, 0.7);
+      animation: popIn 0.18s ease-out;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .vocab-box {
+      margin: 12px 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(34, 211, 238, 0.1);
+      border-left: 3.5px solid var(--cyan);
+      color: #e0f2fe;
+      font-size: 14px;
+    }
+
+    .vocab-box strong {
+      color: #ffffff;
+    }
+
+    .modal-footer {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .step-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .step-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.35);
+    }
+
+    .step-dot.active {
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    /* Tools Grid */
+    .tools-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .tool-row {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 52, 0.8);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tool-row.locked-tool {
+      opacity: 0.62;
+    }
+
+    .tool-row.active-tool {
+      border-color: var(--cyan);
+      background: rgba(14, 42, 74, 0.9);
+    }
+
+    .tool-row h4 {
+      margin: 0 0 3px;
+      font-size: 15px;
+      color: #f8fafc;
+    }
+
+    .tool-row p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+
+    .tool-scale {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+
+    /* Auto-guide compact toast (non-blocking corner card for regime discovery) */
+    #guide-popup {
+      position: fixed;
+      top: 76px;
+      right: 16px;
+      z-index: 25;
+      max-width: 330px;
+      width: calc(100vw - 32px);
+      pointer-events: auto;
+      background: rgba(10, 16, 40, 0.94);
+      border: 1.5px solid var(--violet);
+      border-radius: 15px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      animation: popIn 0.2s ease-out;
+    }
+
+    #guide-popup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    #guide-popup-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--violet);
+    }
+
+    #guide-popup-body {
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text-main);
+    }
+
+    #guide-popup-vocab {
+      margin-top: 6px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: rgba(192, 132, 252, 0.14);
+      font-size: 12.5px;
+      color: #f3e8ff;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Responsive adjustments for narrow editor pane & phones */
+    @media (max-width: 860px) {
+      #nearest-label {
+        max-width: 155px;
+      }
+      .sci-value {
+        font-size: 18px;
+      }
+      .ruler-tick.hide-narrow {
+        display: none;
+      }
+    }
+
+    @media (max-width: 540px) {
+      #top-hud {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding-left: 44px;
+      }
+      #scale-readout {
+        padding: 6px 10px;
+      }
+      #hud-actions {
+        justify-content: flex-start;
+      }
+      .stat-pill {
+        font-size: 13px;
+        padding: 5px 9px;
+      }
+      .icon-btn {
+        font-size: 13px;
+        padding: 6px 10px;
+      }
+      #clue-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      #bottom-dock {
+        padding: 8px 10px;
+        gap: 7px;
+      }
+      .force-card {
+        min-width: 112px;
+        padding: 6px 8px;
+      }
+      #guide-popup {
+        top: auto;
+        bottom: 170px;
+        right: 12px;
+      }
+    }
+
+    @media (max-height: 440px) {
+      /* Compact landscape phone layout (e.g. 844x390) */
+      #ui-layer {
+        padding: 6px 10px;
+      }
+      #scale-readout {
+        padding: 5px 10px;
+      }
+      .sci-value {
+        font-size: 16px;
+      }
+      #nearest-label {
+        display: none;
+      }
+      #bottom-dock {
+        padding: 6px 10px;
+        gap: 5px;
+      }
+      #ruler-track-wrap {
+        height: 34px;
+      }
+      .force-card {
+        min-height: 44px;
+        padding: 4px 8px;
+      }
+      #clue-bar {
+        padding: 6px 10px;
+      }
+      #guide-popup {
+        top: 56px;
+        max-width: 280px;
+        padding: 9px 11px;
+      }
+      #tutorial-modal {
+        top: 48px;
+      }
+      #tutorial-modal .modal-card {
+        padding: 8px 12px;
+        max-height: 196px;
+      }
+      #tutorial-modal .modal-header {
+        margin-bottom: 4px;
+      }
+      #tutorial-modal .modal-title {
+        font-size: 14px;
+      }
+      #tutorial-modal .modal-body {
+        font-size: 11.5px;
+        line-height: 1.28;
+      }
+      #tutorial-modal .vocab-box {
+        margin: 5px 0;
+        padding: 5px 8px;
+        font-size: 11px;
+        line-height: 1.25;
+      }
+      #tutorial-modal .modal-footer {
+        margin-top: 6px;
+      }
+      #tutorial-modal .primary-btn {
+        min-height: 34px;
+        padding: 6px 14px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="cosmic-canvas" aria-label="Cosmic Scale Zoomer interactive viewport"></canvas>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">61 Orders of Magnitude • K–12 Science Ride</div>
+      <h1 class="title-heading">COSMIC SCALE ZOOMER</h1>
+      <p class="title-sub">
+        Glide seamlessly from the <strong>10<sup>−35</sup> m Planck Length</strong> through protons, DNA, Earth, and the Milky Way out to the <strong>10<sup>26</sup> m Observable Universe</strong>. Match each fundamental force to the exact scale regime where it takes command!
+      </p>
+      <div class="scale-strip">
+        <span>10<sup>−35</sup> m Planck</span>
+        <span>→</span>
+        <span>10<sup>0</sup> m Human</span>
+        <span>→</span>
+        <span>10<sup>26</sup> m Universe</span>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start" class="primary-btn" type="button">LAUNCH MISSION</button>
+        <button id="btn-continue" class="secondary-btn hidden" type="button">RESUME JOURNEY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Gameplay HUD Overlay -->
+  <div id="ui-layer" class="hidden">
+    <div id="top-hud">
+      <div id="scale-readout" class="hud-plate">
+        <div class="sci-value" id="sci-value">10<sup>0</sup> m</div>
+        <div class="scale-meta">
+          <div id="regime-badge">EVERYDAY HUMAN SCALE</div>
+          <div id="nearest-label">Near: Human Explorer</div>
+        </div>
+      </div>
+
+      <div id="hud-actions">
+        <div class="stat-pill">Forces: <span class="accent" id="forces-progress">0/6</span></div>
+        <div class="stat-pill">Score: <span class="accent" id="score-value">0</span></div>
+        <button id="btn-tools" class="icon-btn" type="button" title="Real-World Science Tools">🔭 Tools</button>
+        <button id="btn-tutorial" class="icon-btn" type="button" title="Tutorial &amp; Guide">?</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound">🔊</button>
+      </div>
+    </div>
+
+    <!-- Non-blocking Regime Discovery Guide Pop-up -->
+    <div id="guide-popup" class="hidden" role="status">
+      <div id="guide-popup-header">
+        <span id="guide-popup-title">Scale Regime Discovered</span>
+        <button id="btn-close-guide" class="icon-btn" style="min-width:32px;min-height:32px;padding:2px 8px;" type="button" aria-label="Close guide">✕</button>
+      </div>
+      <div id="guide-popup-body"></div>
+      <div id="guide-popup-vocab"></div>
+    </div>
+
+    <!-- Mid-Screen Clue & Instant Feedback Banners -->
+    <div id="mid-banners">
+      <div id="feedback-toast" class="hidden" role="alert"></div>
+
+      <div id="clue-bar" class="hidden">
+        <div class="clue-text">
+          <div class="clue-title" id="clue-title">Selected Force</div>
+          <div class="clue-desc" id="clue-desc">Glide to its dominant scale, then lock it in!</div>
+        </div>
+        <button id="btn-lock-force" class="primary-btn" type="button">LOCK FORCE HERE</button>
+      </div>
+    </div>
+
+    <!-- Bottom Cosmic Ruler & Force Deck -->
+    <div id="bottom-dock">
+      <div id="ruler-row">
+        <button id="btn-zoom-in" class="nudge-btn" type="button" title="Zoom Smaller (−1 power of 10)" aria-label="Zoom Smaller">−</button>
+        <div id="ruler-track-wrap" role="slider" aria-label="Logarithmic Cosmic Scale Slider" aria-valuemin="-35" aria-valuemax="26" aria-valuenow="0" tabindex="0">
+          <div id="ruler-track">
+            <div id="ruler-fill"></div>
+            <div id="ruler-bands"></div>
+          </div>
+          <div id="ruler-thumb"></div>
+          <div id="ruler-ticks"></div>
+        </div>
+        <button id="btn-zoom-out" class="nudge-btn" type="button" title="Zoom Larger (+1 power of 10)" aria-label="Zoom Larger">+</button>
+      </div>
+
+      <div id="force-deck" aria-label="Dominant Physical Forces"></div>
+    </div>
+  </div>
+
+  <!-- Drag Ghost -->
+  <div id="drag-ghost" class="hidden"></div>
+
+  <!-- Interactive Tutorial Wizard Card (non-blocking) -->
+  <div id="tutorial-modal" class="hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="tut-title">Welcome, Cosmic Pilot!</h2>
+        <button id="btn-tut-skip" class="secondary-btn" type="button" style="min-height:34px;padding:4px 12px;">Skip</button>
+      </div>
+      <div class="modal-body" id="tut-body"></div>
+      <div class="vocab-box" id="tut-vocab"></div>
+      <div class="modal-footer">
+        <div class="step-dots" id="tut-dots"></div>
+        <div style="display:flex;gap:8px;">
+          <button id="btn-tut-back" class="secondary-btn hidden" type="button">Back</button>
+          <button id="btn-tut-next" class="primary-btn" type="button">Next Step →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Real-World Scientific Tools Modal -->
+  <div id="tools-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Real-World Science Tools</h2>
+        <button id="btn-close-tools" class="secondary-btn" type="button" style="min-height:36px;padding:4px 12px;">Close</button>
+      </div>
+      <div class="modal-body">
+        Lock physical forces into their scale regimes to unlock real scientific instruments used by physicists and astronomers. Activate any unlocked tool to switch your observatory HUD overlay!
+        <div class="tools-list" id="tools-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Mission Complete Modal -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="text-align:center;">
+      <div class="title-kicker" style="color:#34d399;">ALL 61 ORDERS OF MAGNITUDE MASTERED</div>
+      <h2 class="modal-title" style="font-size:28px;margin-bottom:10px;">Cosmic Ruler Complete!</h2>
+      <p class="modal-body" id="victory-summary">
+        You mapped every dominant physical force from the 10<sup>−35</sup> m Planck Length all the way out to the 10<sup>26</sup> m Observable Universe!
+      </p>
+      <div class="vocab-box" style="text-align:left;">
+        <strong>Real-World Takeaway:</strong> Nature uses different rules at different sizes — from gluons inside protons to Dark Energy stretching the entire cosmos. Scientists combine particle colliders, electron microscopes, and space telescopes to see the full picture.
+      </div>
+      <div class="modal-footer" style="justify-content:center;gap:12px;">
+        <button id="btn-free-explore" class="secondary-btn" type="button">Free Explore</button>
+        <button id="btn-play-again" class="primary-btn" type="button">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

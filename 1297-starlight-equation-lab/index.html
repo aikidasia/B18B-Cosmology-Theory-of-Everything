@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Starlight Equation Lab — Astrophysics Calculation Bench</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Live Full-Viewport Animated Observatory Backdrop -->
+  <canvas id="starfield-canvas" aria-hidden="true"></canvas>
+
+  <!-- Main Responsive Game Container -->
+  <div id="app-root">
+    <!-- Title Screen Overlay (over live animated observatory world) -->
+    <section id="title-screen" class="title-screen" aria-label="Title Screen">
+      <div class="title-card">
+        <div class="title-eyebrow">DARK-OBSERVATORY DATA BENCH</div>
+        <h1 class="title-heading">STARLIGHT<br><span>EQUATION LAB</span></h1>
+        <p class="title-subtitle">
+          Extract cosmic secrets straight from real telescope data using four timeless laws of astrophysics.
+        </p>
+        <div class="title-laws-strip">
+          <span class="law-pill cyan">Wien's Law</span>
+          <span class="law-pill amber">Stefan-Boltzmann</span>
+          <span class="law-pill violet">Kepler's 3rd Law</span>
+          <span class="law-pill rose">Doppler Redshift</span>
+        </div>
+        <button id="btn-start" class="btn-primary btn-start" type="button">
+          ENTER OBSERVATORY
+        </button>
+        <div id="title-control-hint" class="title-hint">
+          Drag or tap live data chips from telescope plots into glowing equation slots
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Playing Observatory HUD & Workbench -->
+    <div id="lab-shell" class="lab-shell hidden">
+      <!-- Top Observatory Bar -->
+      <header class="top-bar">
+        <div class="brand-cluster">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-title">STARLIGHT LAB</span>
+        </div>
+
+        <nav id="mission-tabs" class="mission-tabs" aria-label="Astrophysics Missions"></nav>
+
+        <div class="header-actions">
+          <button id="btn-passport" class="btn-hud btn-passport" type="button" title="Spectral Passport &amp; Data Log">
+            <span class="passport-mini-stamps" id="header-stamps"></span>
+            <span class="btn-hud-label">PASSPORT <span id="passport-count">0/4</span></span>
+          </button>
+          <button id="btn-concept" class="btn-hud btn-icon" type="button" title="Concept Guide" aria-label="Concept Guide">?</button>
+          <button id="btn-mute" class="btn-hud btn-icon" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        </div>
+      </header>
+
+      <!-- Interactive Intro Tutorial Banner (Mission 1 guided steps) -->
+      <div id="tutorial-banner" class="tutorial-banner hidden" role="status" aria-live="polite">
+        <div class="tutorial-step-badge" id="tutorial-step-badge">STEP 1/3</div>
+        <div class="tutorial-text" id="tutorial-text"></div>
+        <button id="btn-tutorial-skip" class="btn-tutorial-skip" type="button">Got it</button>
+      </div>
+
+      <!-- Main Two-Column Workbench -->
+      <main class="workbench">
+        <!-- Left/Top: Interactive Telescope Plot & Live Data Chips -->
+        <section class="panel plot-panel" aria-label="Interactive Telescope Plot">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <span class="panel-tag" id="plot-tag">TELESCOPE FEED</span>
+              <h2 class="panel-title" id="plot-title">Blackbody Spectrum — Rigel</h2>
+            </div>
+            <div class="target-readout" id="target-readout">TARGET: RIGEL</div>
+          </div>
+
+          <div class="plot-canvas-wrap">
+            <canvas id="plot-canvas"></canvas>
+            <div id="plot-hover-badge" class="plot-hover-badge hidden"></div>
+          </div>
+
+          <div class="chips-section">
+            <div class="chips-header">
+              <span class="chips-label" id="chips-instruction">MEASURED DATA CHIPS — Drag or tap a chip to select</span>
+            </div>
+            <div id="chips-tray" class="chips-tray"></div>
+          </div>
+        </section>
+
+        <!-- Right/Bottom: Glowing Equation Bench & Compute Readout -->
+        <section class="panel equation-panel" aria-label="Equation Calculation Bench">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <span class="panel-tag" id="eq-tag">EQUATION BENCH</span>
+              <h2 class="panel-title" id="eq-title">Wien's Displacement Law</h2>
+            </div>
+            <div class="mission-goal-pill" id="mission-goal-pill">Find: Surface Temp (T)</div>
+          </div>
+
+          <!-- Plain-language Objective Prompt -->
+          <p class="mission-prompt" id="mission-prompt"></p>
+
+          <!-- Glowing Equation Frame -->
+          <div class="equation-frame" id="equation-frame">
+            <div class="equation-symbolic" id="equation-symbolic"></div>
+            <div class="equation-slots-row" id="equation-slots-row"></div>
+          </div>
+
+          <!-- Guided Formula Tip / Live Feedback Bar -->
+          <div id="tip-box" class="tip-box info" role="status" aria-live="polite">
+            <span class="tip-icon" id="tip-icon">✦</span>
+            <div class="tip-content" id="tip-content">
+              Select a measured value from the telescope plot and place it into a glowing variable slot.
+            </div>
+          </div>
+
+          <!-- Action Controls -->
+          <div class="bench-actions">
+            <button id="btn-clear" class="btn-secondary" type="button">CLEAR SLOTS</button>
+            <button id="btn-compute" class="btn-primary btn-compute" type="button" disabled>
+              COMPUTE RESULT
+            </button>
+          </div>
+
+          <!-- Calculation Result & Cosmic Discovery Card -->
+          <div id="result-card" class="result-card hidden">
+            <div class="result-top">
+              <img id="result-stamp-img" class="result-stamp-img" src="" alt="Passport Stamp">
+              <div class="result-main">
+                <div class="result-eyebrow">COSMIC MEASUREMENT VERIFIED</div>
+                <div class="result-value" id="result-value"></div>
+                <div class="result-math" id="result-math"></div>
+              </div>
+            </div>
+            <p class="result-insight" id="result-insight"></p>
+            <div class="result-footer">
+              <span class="stamp-earned-tag" id="stamp-earned-tag">STAMP LOGGED</span>
+              <button id="btn-next-mission" class="btn-primary btn-next" type="button">
+                NEXT MISSION →
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Concept Explanation Briefing Modal (Auto-triggers on new concept / Mission) -->
+    <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="concept-modal-title">
+      <div class="modal-card concept-card">
+        <div class="modal-eyebrow" id="concept-modal-eyebrow">NEW ASTROPHYSICS TOOL</div>
+        <h2 class="modal-title" id="concept-modal-title">Wien's Law: Reading Starlight Color</h2>
+        <div class="concept-formula-banner" id="concept-formula-banner"></div>
+        <p class="modal-body" id="concept-modal-body"></p>
+        <div class="glossary-grid" id="concept-glossary"></div>
+        <div class="modal-footer">
+          <button id="btn-concept-close" class="btn-primary" type="button">START MEASUREMENT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Spectral Passport & Data Log Modal -->
+    <div id="passport-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="passport-modal-title">
+      <div class="modal-card passport-card">
+        <div class="passport-header">
+          <div>
+            <div class="modal-eyebrow">OBSERVATORY CREDENTIALS</div>
+            <h2 class="modal-title" id="passport-modal-title">Spectral Passport &amp; Data Log</h2>
+          </div>
+          <div class="rank-badge" id="passport-rank">Observatory Intern</div>
+        </div>
+
+        <div id="passport-grid" class="passport-grid"></div>
+
+        <div class="modal-footer passport-footer">
+          <button id="btn-reset-progress" class="btn-ghost" type="button">Reset Lab Log</button>
+          <button id="btn-passport-close" class="btn-primary" type="button">BACK TO BENCH</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Drag Ghost Chip -->
+    <div id="drag-ghost" class="drag-ghost hidden" aria-hidden="true"></div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

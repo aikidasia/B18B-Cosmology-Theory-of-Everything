@@ -1,0 +1,381 @@
+import type { GlossaryTerm, MissionDef, TargetNode, WizardCard } from '../types';
+
+export const GALAXY_RADIUS_LY = 52000;
+export const SUN_DISTANCE_LY = 26000;
+export const GALACTIC_YEAR_MYR = 230;
+export const HYDROGEN_21CM_MHZ = 1420.4;
+export const TARGET_FILTER_GAIN = 68;
+
+export const TUTORIAL_STEPS: WizardCard[] = [
+  {
+    id: 'tut-1',
+    badge: 'STEP 1 OF 3 • WELCOME CARTOGRAPHER',
+    title: 'Mapping a Forest From One Tree',
+    body: 'Earth sits deep inside the dusty disk of the Milky Way. We cannot fly outside our galaxy to take a photo, so astronomers use radio waves and star measurements to draw our galactic floorplan from the inside!',
+    realWorldNote: 'Real astronomers combine radio telescopes and the ESA Gaia space observatory to build 3D maps of the Milky Way.',
+    glossaryIds: ['light-year', 'cosmic-dust'],
+    actionLabel: 'Next: How Radar Works →',
+  },
+  {
+    id: 'tut-2',
+    badge: 'STEP 2 OF 3 • DUAL-VIEW ATLAS',
+    title: 'Top-Down Radar & Edge-On Cutaway',
+    body: 'Your atlas has two synchronized views: the Top-Down Galactic Plane (showing spiral arms and distances in light-years) and the Edge-On Cross-Section (showing the thin disk and giant structures above and below the center).',
+    realWorldNote: 'Each circular radar ring equals 10,000 light-years from the Galactic Center.',
+    glossaryIds: ['spiral-arms', 'central-bar'],
+    actionLabel: 'Next: Plotting Coordinates →',
+  },
+  {
+    id: 'tut-3',
+    badge: 'STEP 3 OF 3 • READY TO PLOT',
+    title: 'Tap or Click Glowing Targets',
+    body: 'Follow your active mission tracker at the top. Pulsing radar beacons show where new astronomical data is waiting. Tap or click inside a beacon ring to lock its coordinates and unlock real science discoveries!',
+    realWorldNote: 'Tap any underlined science word or open the Glossary anytime for plain-language definitions.',
+    glossaryIds: ['gaia-parallax', 'hydrogen-21cm'],
+    actionLabel: 'Begin Mission 1',
+  },
+];
+
+export const TARGET_NODES: TargetNode[] = [
+  // Mission 1: Galactic Center & Earth in Orion Spur
+  {
+    id: 'sgr-a',
+    name: 'Sagittarius A* & Central Bar',
+    shortName: 'Sgr A* (0 ly)',
+    view: 'topdown',
+    xLy: 0,
+    yLy: 0,
+    toleranceLy: 7500,
+    missionIndex: 0,
+    tool: 'radar',
+    color: '#fbbf24',
+    hint: 'Click the bright golden core at the very center of the Top-Down Radar (0 ly).',
+    discoveredFact: 'Sgr A* is a supermassive black hole (4 million times the Sun\'s mass) anchoring our 27,000-ly golden Central Bar of ancient stars.',
+    glossaryIds: ['sgr-a', 'central-bar'],
+  },
+  {
+    id: 'earth-orion',
+    name: 'Earth & Sun (Orion Spur)',
+    shortName: 'Sun / Orion Spur',
+    view: 'topdown',
+    xLy: 0,
+    yLy: 26000,
+    toleranceLy: 7500,
+    missionIndex: 0,
+    tool: 'parallax',
+    color: '#38bdf8',
+    hint: 'Use Gaia Parallax to place Earth on the 26,000 ly mark (straight down from Sgr A* in the Orion Spur).',
+    discoveredFact: 'Our Solar System lives ~26,000 light-years from Sgr A* inside the Orion Spur—a cozy bridge of stars between two major spiral arms.',
+    glossaryIds: ['orion-spur', 'gaia-parallax'],
+  },
+
+  // Mission 2: Local Supernova Bubble & Nearby 21-cm Spiral Arms
+  {
+    id: 'local-bubble',
+    name: 'Local Supernova Bubble',
+    shortName: 'Local Bubble',
+    view: 'topdown',
+    xLy: 2400,
+    yLy: 24600,
+    toleranceLy: 7000,
+    missionIndex: 1,
+    tool: 'parallax',
+    color: '#34d399',
+    hint: 'Scan the glowing mint cavity right around our Sun (near 26,000 ly) to map the Local Bubble.',
+    discoveredFact: 'We live inside a 1,000-light-year-wide cavity carved by ~15 ancient supernova explosions over the past 14 million years!',
+    glossaryIds: ['local-bubble', 'gaia-parallax'],
+  },
+  {
+    id: 'sagittarius-arm',
+    name: 'Sagittarius–Carina Arm',
+    shortName: 'Sagittarius Arm',
+    view: 'topdown',
+    xLy: -14500,
+    yLy: 14500,
+    toleranceLy: 8000,
+    missionIndex: 1,
+    tool: 'radio21cm',
+    color: '#60a5fa',
+    hint: 'Plot the inner 21-cm hydrogen beacon on the Sagittarius–Carina spiral arm (lower-left, ~20,500 ly from center).',
+    discoveredFact: '21-cm radio waves from cool hydrogen gas trace the Sagittarius–Carina Arm curving inward toward the Central Bar.',
+    glossaryIds: ['hydrogen-21cm', 'spiral-arms'],
+  },
+  {
+    id: 'perseus-arm',
+    name: 'Perseus Spiral Arm',
+    shortName: 'Perseus Arm',
+    view: 'topdown',
+    xLy: 18500,
+    yLy: 28000,
+    toleranceLy: 8000,
+    missionIndex: 1,
+    tool: 'radio21cm',
+    color: '#818cf8',
+    hint: 'Plot the outer 21-cm hydrogen beacon along the Perseus Arm (lower-right, ~33,500 ly from center).',
+    discoveredFact: 'The Perseus Arm is one of the Milky Way\'s two primary major spiral arms, wrapping just outside our Orion Spur.',
+    glossaryIds: ['spiral-arms', 'hydrogen-21cm'],
+  },
+
+  // Mission 3: Cosmic Dust Storm -> Scutum-Centaurus & Outer Arm
+  {
+    id: 'scutum-arm',
+    name: 'Scutum–Centaurus Arm',
+    shortName: 'Scutum-Centaurus',
+    view: 'topdown',
+    xLy: -18500,
+    yLy: -15500,
+    toleranceLy: 8500,
+    missionIndex: 2,
+    tool: 'radio21cm',
+    color: '#f472b6',
+    requiresDustClear: true,
+    hint: 'First tune the 21-cm Radio Frequency Tuner to clear the dust storm, then plot the Scutum–Centaurus Arm (upper-left).',
+    discoveredFact: 'Hidden behind dense Galactic dust in visible light, the massive Scutum–Centaurus Arm shines brightly in 21-cm radio waves!',
+    glossaryIds: ['cosmic-dust', 'hydrogen-21cm', 'radio-interferometry'],
+  },
+  {
+    id: 'outer-arm',
+    name: 'Outer (Norma–Outer) Arm',
+    shortName: 'Outer Arm',
+    view: 'topdown',
+    xLy: 27000,
+    yLy: -28500,
+    toleranceLy: 8500,
+    missionIndex: 2,
+    tool: 'radio21cm',
+    color: '#22d3ee',
+    requiresDustClear: true,
+    hint: 'Plot the distant Outer Arm beacon in the cleared upper-right sector (~39,000 ly from Sgr A*).',
+    discoveredFact: 'Radio mapping reveals the galaxy\'s outer spiral reaches nearly 40,000–50,000 light-years from the Galactic Center.',
+    glossaryIds: ['spiral-arms', 'radio-interferometry'],
+  },
+
+  // Mission 4: Edge-On Fermi Bubbles & 230 Myr Galactic Year
+  {
+    id: 'fermi-north',
+    name: 'North Fermi Bubble',
+    shortName: 'North Fermi Bubble',
+    view: 'edgeon',
+    xLy: 0,
+    yLy: -16500,
+    toleranceLy: 8500,
+    missionIndex: 3,
+    tool: 'gamma',
+    color: '#e879f9',
+    hint: 'In the Edge-On Cross-Section view, click the giant violet gamma-ray lobe rising ABOVE the Galactic Center.',
+    discoveredFact: 'Discovered by the Fermi Gamma-Ray Space Telescope, the North Fermi Bubble towers ~25,000 light-years above our galactic disk!',
+    glossaryIds: ['fermi-bubbles', 'sgr-a'],
+  },
+  {
+    id: 'fermi-south',
+    name: 'South Fermi Bubble',
+    shortName: 'South Fermi Bubble',
+    view: 'edgeon',
+    xLy: 0,
+    yLy: 16500,
+    toleranceLy: 8500,
+    missionIndex: 3,
+    tool: 'gamma',
+    color: '#c084fc',
+    hint: 'In the Edge-On Cross-Section view, click the matching gamma-ray lobe extending BELOW the Galactic Center.',
+    discoveredFact: 'Together, the twin Fermi Bubbles span 50,000 light-years end-to-end—likely blown out by an ancient outburst from Sgr A* millions of years ago.',
+    glossaryIds: ['fermi-bubbles', 'central-bar'],
+  },
+];
+
+export const MISSIONS: MissionDef[] = [
+  {
+    index: 0,
+    code: 'MISSION 01',
+    title: 'Anchor the Core & Place Earth',
+    subtitle: 'Locate Sgr A* at 0 ly, then use Gaia Parallax to place Earth in the Orion Spur (~26,000 ly out).',
+    recommendedView: 'dual',
+    targetIds: ['sgr-a', 'earth-orion'],
+    introWizard: {
+      id: 'wiz-m1',
+      badge: 'NEW TOOL • GAIA PARALLAX',
+      title: 'How Do We Measure Star Distances?',
+      body: 'Hold your thumb in front of your face and blink one eye, then the other—your thumb seems to shift! Astronomers use the exact same trick called Parallax as Earth orbits the Sun, letting the Gaia spacecraft measure precise distances to over a billion stars.',
+      realWorldNote: 'First click Sgr A* at the center (0 ly), then plot Earth & Sun in the Orion Spur at 26,000 ly.',
+      glossaryIds: ['gaia-parallax', 'sgr-a', 'orion-spur'],
+      actionLabel: 'Start Plotting',
+    },
+    completionNote: 'Earth is locked safely in the Orion Spur at ~26,000 ly from Sgr A*!',
+  },
+  {
+    index: 1,
+    code: 'MISSION 02',
+    title: 'Local Bubble & 21-cm Spiral Arms',
+    subtitle: 'Map our Local Supernova Bubble and plot the Sagittarius–Carina & Perseus arms with 21-cm radio sweeps.',
+    recommendedView: 'dual',
+    targetIds: ['local-bubble', 'sagittarius-arm', 'perseus-arm'],
+    introWizard: {
+      id: 'wiz-m2',
+      badge: 'NEW CONCEPT • 21-CM HYDROGEN LINE',
+      title: 'Seeing Spiral Arms With Radio Eyes',
+      body: 'Hydrogen gas fills the Milky Way\'s spiral arms. Every hydrogen atom occasionally flips its magnetic spin and emits a special radio wave exactly 21.1 centimeters long (1420.4 MHz). Radio telescopes listen for this hum to trace the spiral arms!',
+      realWorldNote: 'Plot the Local Bubble near Earth, then lock onto the Sagittarius–Carina and Perseus arm beacons.',
+      glossaryIds: ['local-bubble', 'hydrogen-21cm', 'spiral-arms'],
+      actionLabel: 'Sweep Radio Disk',
+    },
+    completionNote: 'Local Bubble & nearby spiral arms mapped!',
+  },
+  {
+    index: 2,
+    code: 'MISSION 03',
+    title: 'Punch Through the Cosmic Dust Storm',
+    subtitle: 'Tune the 21-cm Radio Frequency Dial (1420.4 MHz) to clear dust static and reveal the far spiral arms!',
+    recommendedView: 'topdown',
+    targetIds: ['scutum-arm', 'outer-arm'],
+    requiresTuner: true,
+    introWizard: {
+      id: 'wiz-m3',
+      badge: 'ALERT • COSMIC DUST INTERFERENCE',
+      title: 'Dust Blocks Visible Light—Use Radio!',
+      body: 'Thick clouds of microscopic cosmic dust block ordinary optical telescopes from seeing across the galaxy. Because 21-cm radio waves are much longer than dust grains, they glide right through! Open the Frequency Tuner and dial in 1420.4 MHz until the static clears into a pure hum.',
+      realWorldNote: 'Listen closely: as your dial locks onto 1420.4 MHz and optimal Gain, crackling static fades cleanly into a resonant harmonic hum.',
+      glossaryIds: ['cosmic-dust', 'hydrogen-21cm', 'radio-interferometry'],
+      actionLabel: 'Open Radio Tuner',
+    },
+    completionNote: 'Dust storm pierced! Far-side spiral arms charted.',
+  },
+  {
+    index: 3,
+    code: 'MISSION 04',
+    title: 'Fermi Bubbles & Our 230-Myr Orbit',
+    subtitle: 'Map the twin gamma-ray Fermi Bubbles in Edge-On view, then trace Earth\'s 230-million-year Galactic Year.',
+    recommendedView: 'dual',
+    targetIds: ['fermi-north', 'fermi-south'],
+    requiresOrbitTrace: true,
+    introWizard: {
+      id: 'wiz-m4',
+      badge: 'NEW VIEW • EDGE-ON GAMMA-RAY ATLAS',
+      title: 'Giant Bubbles Above & Below the Disk',
+      body: 'Looking strictly Edge-On reveals something invisible from above: two colossal gamma-ray balloons called the Fermi Bubbles towering 25,000 light-years above and below Sgr A*! After mapping both bubbles, use the Galactic Year Scrubber to watch Earth complete one 230-million-year orbit.',
+      realWorldNote: 'Last time Earth was on the opposite side of the Milky Way, dinosaurs were still roaming the planet!',
+      glossaryIds: ['fermi-bubbles', 'galactic-year'],
+      actionLabel: 'Explore Edge-On View',
+    },
+    completionNote: 'Milky Way Radar Atlas complete! Free Explore mode unlocked.',
+  },
+];
+
+export const GLOSSARY_TERMS: GlossaryTerm[] = [
+  {
+    id: 'sgr-a',
+    term: 'Sagittarius A* (Sgr A*)',
+    category: 'Structure',
+    plainDefinition: 'The supermassive black hole sitting at the exact center of the Milky Way, weighing about 4 million times as much as our Sun.',
+    everydayAnalogy: 'Think of it as the tiny, super-heavy hub at the very center of a giant spinning carousel.',
+    realWorldTool: 'Imaged directly by the Event Horizon Telescope (EHT) global radio array.',
+  },
+  {
+    id: 'central-bar',
+    term: 'Central Bar',
+    category: 'Structure',
+    plainDefinition: 'A bright, football-shaped bar of billions of older golden stars stretching ~27,000 light-years across the Milky Way\'s core.',
+    everydayAnalogy: 'Instead of a round pinwheel hub, our galaxy\'s center looks like a glowing peanut-shaped bar that feeds the spiral arms.',
+    realWorldTool: 'Mapped using infrared telescopes like Spitzer and WISE that peer through central dust.',
+  },
+  {
+    id: 'orion-spur',
+    term: 'Orion Spur',
+    category: 'Structure',
+    plainDefinition: 'A smaller, ~10,000-light-year-long stellar bridge where our Sun and Earth live, tucked between the Sagittarius and Perseus arms ~26,000 ly from Sgr A*.',
+    everydayAnalogy: 'If the major spiral arms are busy highways, the Orion Spur is our quiet scenic side-street.',
+    realWorldTool: 'Charted with extreme precision by the ESA Gaia star-mapping satellite.',
+  },
+  {
+    id: 'local-bubble',
+    term: 'Local Supernova Bubble',
+    category: 'Structure',
+    plainDefinition: 'A huge, ~1,000-light-year-wide hollow cavity of hot, thin gas surrounding our Solar System, blown out by ~15 ancient exploding stars.',
+    everydayAnalogy: 'Like a giant soap bubble blown inside a foggy room—new baby stars are still forming along its outer rim!',
+    realWorldTool: '3D-mapped in 2022 using Gaia starlight reddening and dust maps.',
+  },
+  {
+    id: 'fermi-bubbles',
+    term: 'Fermi Bubbles',
+    category: 'Structure',
+    plainDefinition: 'Two enormous hourglass-shaped lobes of high-energy gamma-ray gas extending 25,000 light-years above and below the Galactic Center.',
+    everydayAnalogy: 'Picture two giant glowing purple balloons blown straight out of the top and bottom of a flat pancake.',
+    realWorldTool: 'Discovered in 2010 by NASA\'s Fermi Gamma-ray Space Telescope.',
+  },
+  {
+    id: 'spiral-arms',
+    term: 'Spiral Arms',
+    category: 'Structure',
+    plainDefinition: 'Sweeping cosmic traffic jams of gas, dust, and bright young blue stars wrapping around the galactic disk (Perseus, Scutum-Centaurus, Sagittarius-Carina, Outer).',
+    everydayAnalogy: 'Like slow-moving traffic waves on a highway—stars enter, bunch up to spark new star birth, and eventually pass out the other side.',
+    realWorldTool: 'Traced using 21-cm radio hydrogen maps and maser radio interferometry.',
+  },
+  {
+    id: 'hydrogen-21cm',
+    term: '21-cm Hydrogen Line (1420.4 MHz)',
+    category: 'Physics',
+    plainDefinition: 'A natural radio signal emitted by cold neutral hydrogen atoms (HI) throughout space at a wavelength of 21.1 cm (1420.4 MHz).',
+    everydayAnalogy: 'It is the universe\'s favorite radio station—passing straight through dark cosmic dust clouds that block ordinary cameras.',
+    realWorldTool: 'Measured by large dish radio telescopes and arrays worldwide.',
+  },
+  {
+    id: 'gaia-parallax',
+    term: 'Gaia Parallax',
+    category: 'Tool',
+    plainDefinition: 'Measuring a star\'s exact distance by watching its tiny apparent shift against distant background stars as Earth orbits the Sun.',
+    everydayAnalogy: 'Just like blinking your left and right eyes makes a nearby pencil jump side-to-side more than a faraway tree.',
+    realWorldTool: 'The European Space Agency\'s Gaia spacecraft measures parallax for nearly 2 billion stars.',
+  },
+  {
+    id: 'cosmic-dust',
+    term: 'Cosmic Dust',
+    category: 'Physics',
+    plainDefinition: 'Microscopic grains of carbon and silicate soot drifting between stars that absorb and scatter visible light.',
+    everydayAnalogy: 'Like trying to see through thick campfire smoke with your eyes—you need longer radio wavelengths to see through it.',
+    realWorldTool: 'Astronomers switch from optical light to infrared and 21-cm radio waves to pierce dust lanes.',
+  },
+  {
+    id: 'galactic-year',
+    term: 'Galactic Year (230 Myr)',
+    category: 'Motion',
+    plainDefinition: 'The ~230 million years it takes our Sun and Earth to complete one full lap around Sgr A* at ~828,000 km/h (230 km/s).',
+    everydayAnalogy: 'Earth has only completed about 20 Galactic Years since our planet first formed 4.5 billion years ago!',
+    realWorldTool: 'Calculated from Gaia proper motions and radio-measured galactic rotation curves.',
+  },
+  {
+    id: 'light-year',
+    term: 'Light-Year (ly)',
+    category: 'Physics',
+    plainDefinition: 'A unit of distance equal to how far a beam of light travels in one Earth year—about 9.46 trillion kilometers (5.88 trillion miles).',
+    everydayAnalogy: 'Light from Sgr A* takes ~26,000 years to reach Earth, so looking at the Galactic Center is like looking 26,000 years back in time.',
+    realWorldTool: 'Used across astronomy to keep enormous cosmic distances readable.',
+  },
+  {
+    id: 'radio-interferometry',
+    term: 'Radio Interferometry',
+    category: 'Tool',
+    plainDefinition: 'Linking multiple radio dishes miles—or continents—apart so they act like one giant ultra-sharp telescope.',
+    everydayAnalogy: 'Like combining dozens of small ears across the planet to hear a faint whisper from the far side of the galaxy.',
+    realWorldTool: 'Used by the VLBA and ALMA to pinpoint spiral arm star-forming regions.',
+  },
+];
+
+export interface OrbitMilestone {
+  myr: number;
+  label: string;
+  detail: string;
+}
+
+export const ORBIT_MILESTONES: OrbitMilestone[] = [
+  { myr: 0, label: 'Today (0 Myr)', detail: 'Modern humans & space observatories map our Milky Way.' },
+  { myr: 66, label: '66 Myr Ago', detail: 'End of the Cretaceous era—dinosaurs vanished a quarter-orbit ago.' },
+  { myr: 145, label: '145 Myr Ago', detail: 'Jurassic era—Stegosaurus & early birds lived on the far side of the galaxy.' },
+  { myr: 230, label: '230 Myr Ago (1 Galactic Year)', detail: 'Early Triassic—first dinosaurs appeared one full Milky Way lap ago!' },
+];
+
+export function getGlossaryById(id: string): GlossaryTerm | undefined {
+  return GLOSSARY_TERMS.find((g) => g.id === id);
+}
+
+export function getTargetById(id: string): TargetNode | undefined {
+  return TARGET_NODES.find((t) => t.id === id);
+}

@@ -1,0 +1,1128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Deep-Sky Marathon — Messier Telescope Navigator</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #050914;
+      --panel-bg: rgba(9, 15, 30, 0.88);
+      --panel-solid: #0a1224;
+      --border-soft: rgba(143, 198, 245, 0.24);
+      --border-glow: rgba(143, 211, 255, 0.55);
+      --accent-cyan: #8fd3ff;
+      --accent-brass: #e0be7c;
+      --accent-mint: #7ef0b5;
+      --accent-warn: #ffb35c;
+      --accent-danger: #ff7b8a;
+      --text-main: #edf4ff;
+      --text-dim: #9ab2d4;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      user-select: none;
+    }
+
+    #sky-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+      z-index: 1;
+    }
+
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    body.title-active #hud-root {
+      display: none;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* ---------------- TOP BAR ---------------- */
+    #top-bar {
+      position: absolute;
+      top: calc(10px + var(--safe-top));
+      left: calc(12px + var(--safe-left));
+      right: calc(12px + var(--safe-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .hud-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 7px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+    .stat-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+    .stat-value {
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      color: var(--text-main);
+      font-weight: 700;
+    }
+    .stat-value.cyan { color: var(--accent-cyan); }
+    .stat-value.brass { color: var(--accent-brass); }
+    .stat-value.mint { color: var(--accent-mint); }
+    .stat-value.warn { color: var(--accent-warn); }
+
+    .night-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 148px;
+    }
+    .night-bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+    .night-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #b86c4b 0%, #243c6d 22%, #182952 78%, #d69665 100%);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      position: relative;
+    }
+    #night-fill {
+      height: 100%;
+      width: 0%;
+      background: rgba(143, 211, 255, 0.85);
+      box-shadow: 0 0 8px var(--accent-cyan);
+    }
+
+    .icon-btn {
+      background: rgba(17, 28, 54, 0.85);
+      border: 1px solid var(--border-soft);
+      color: var(--text-main);
+      border-radius: 9px;
+      padding: 7px 11px;
+      min-height: 36px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .icon-btn:hover {
+      border-color: var(--border-glow);
+      background: rgba(26, 44, 82, 0.92);
+    }
+    .icon-btn:active {
+      transform: scale(0.97);
+    }
+    .icon-btn.primary {
+      background: linear-gradient(135deg, #27588c, #1c3f6b);
+      border-color: var(--accent-cyan);
+      color: #f3faff;
+    }
+    .icon-btn.brass {
+      border-color: rgba(224, 190, 124, 0.55);
+      color: #f8e4bc;
+    }
+
+    /* ---------------- HORIZON WARNING PILL ---------------- */
+    #horizon-alert {
+      position: absolute;
+      top: calc(68px + var(--safe-top));
+      left: calc(14px + var(--safe-left));
+      background: rgba(48, 27, 12, 0.92);
+      border: 1px solid rgba(255, 179, 92, 0.72);
+      color: #ffe3bc;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      z-index: 19;
+    }
+    #horizon-alert.visible {
+      display: inline-flex;
+      animation: pulseWarn 2.2s infinite ease-in-out;
+    }
+    @keyframes pulseWarn {
+      0%, 100% { border-color: rgba(255, 179, 92, 0.55); }
+      50% { border-color: rgba(255, 196, 118, 1); box-shadow: 0 0 14px rgba(255, 179, 92, 0.35); }
+    }
+
+    /* ---------------- FEEDBACK TOAST ---------------- */
+    #toast-banner {
+      position: absolute;
+      top: calc(68px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: rgba(11, 20, 40, 0.94);
+      border: 1px solid var(--border-glow);
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 13px;
+      color: var(--text-main);
+      opacity: 0;
+      transition: opacity 0.22s, transform 0.22s;
+      z-index: 25;
+      max-width: min(440px, 88vw);
+      text-align: center;
+      pointer-events: none;
+    }
+    #toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    #toast-banner.good { border-color: var(--accent-mint); color: #dcffec; }
+    #toast-banner.bad { border-color: var(--accent-danger); color: #ffd9df; }
+    #toast-banner.warn { border-color: var(--accent-warn); color: #ffe8c8; }
+
+    /* ---------------- RIGHT EYEPIECE & CONTROL DOCK ---------------- */
+    #observatory-dock {
+      position: absolute;
+      top: calc(60px + var(--safe-top));
+      right: calc(12px + var(--safe-right));
+      bottom: calc(10px + var(--safe-bottom));
+      width: 324px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      overflow-y: auto;
+      z-index: 18;
+    }
+
+    .eyepiece-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .eyepiece-frame {
+      position: relative;
+      width: 118px;
+      height: 118px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: #03050a;
+      box-shadow: 0 0 22px rgba(105, 175, 240, 0.18), inset 0 0 14px rgba(0, 0, 0, 0.9);
+    }
+
+    #eyepiece-canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .eyepiece-mag {
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'SpaceMono', monospace;
+      font-size: 9px;
+      color: rgba(165, 210, 245, 0.8);
+      background: rgba(4, 8, 16, 0.72);
+      padding: 1px 6px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .target-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .target-code {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 18px;
+      line-height: 1.1;
+      color: var(--accent-cyan);
+      word-break: break-word;
+    }
+    .target-sub {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      line-height: 1.2;
+    }
+    .coord-box {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10.5px;
+      color: #c8def8;
+      background: rgba(7, 13, 26, 0.72);
+      border: 1px solid rgba(143, 198, 245, 0.16);
+      border-radius: 7px;
+      padding: 4px 6px;
+      line-height: 1.38;
+    }
+
+    .eyepiece-clue {
+      font-size: 11.5px;
+      color: #d4e6fc;
+      background: rgba(18, 32, 60, 0.65);
+      border-left: 3px solid var(--accent-brass);
+      padding: 5px 8px;
+      border-radius: 0 7px 7px 0;
+      line-height: 1.3;
+    }
+
+    /* Focus & Slew row */
+    .optics-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(8, 14, 28, 0.65);
+      border: 1px solid rgba(143, 198, 245, 0.15);
+      border-radius: 9px;
+      padding: 5px 8px;
+    }
+    .optics-bar label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10.5px;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+    #focus-slider {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+    }
+    .mini-btn {
+      background: rgba(20, 35, 66, 0.9);
+      border: 1px solid var(--border-soft);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 10.5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mini-btn:hover { border-color: var(--accent-cyan); }
+    .mini-btn.active {
+      background: rgba(45, 92, 148, 0.9);
+      border-color: var(--accent-cyan);
+      color: #ffffff;
+    }
+
+    /* Classification section */
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'SpaceMono', monospace;
+      font-size: 10.5px;
+      color: var(--accent-brass);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    #classify-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .classify-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      width: 100%;
+      text-align: left;
+      background: rgba(15, 26, 48, 0.85);
+      border: 1px solid rgba(143, 198, 245, 0.22);
+      border-radius: 8px;
+      padding: 5px 9px;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .classify-btn:hover:not(:disabled) {
+      border-color: var(--accent-cyan);
+      background: rgba(25, 44, 78, 0.95);
+    }
+    .classify-btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+    .classify-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .classify-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .classify-key {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--text-dim);
+      background: rgba(255, 255, 255, 0.07);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .classify-tip {
+      font-size: 10.5px;
+      color: var(--text-dim);
+      line-height: 1.2;
+    }
+
+    /* GoTo Computer Panel */
+    .goto-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    #goto-input {
+      flex: 1;
+      min-width: 0;
+      background: rgba(6, 11, 22, 0.9);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 7px 9px;
+      color: var(--text-main);
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      outline: none;
+    }
+    #goto-input:focus { border-color: var(--accent-cyan); }
+
+    /* ---------------- TUTORIAL WIZARD BANNER ---------------- */
+    #tutorial-banner {
+      position: absolute;
+      bottom: calc(16px + var(--safe-bottom));
+      left: calc(14px + var(--safe-left));
+      width: min(390px, calc(100vw - 355px));
+      background: rgba(11, 22, 46, 0.95);
+      border: 1.5px solid var(--accent-cyan);
+      border-radius: 13px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 26;
+    }
+    #tutorial-banner.visible { display: flex; }
+    .tut-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+    }
+    .tut-title {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 18px;
+      color: #ffffff;
+    }
+    .tut-body {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #d6e6fa;
+    }
+    .tut-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+      gap: 8px;
+    }
+
+    /* ---------------- OVERLAYS & MODALS ---------------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 14, 0.72);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      pointer-events: auto;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      background: linear-gradient(180deg, rgba(13, 23, 46, 0.97), rgba(8, 14, 28, 0.98));
+      border: 1px solid var(--border-glow);
+      border-radius: 16px;
+      padding: 20px 22px;
+      max-width: 520px;
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-badge {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--accent-brass);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .modal-title {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 28px;
+      line-height: 1.15;
+      color: #ffffff;
+      margin: 0;
+    }
+    .modal-body {
+      font-size: 14px;
+      line-height: 1.55;
+      color: #d7e6fa;
+      margin: 0;
+    }
+    .realworld-box {
+      background: rgba(20, 38, 72, 0.55);
+      border-left: 3px solid var(--accent-mint);
+      padding: 9px 12px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      color: #d6fae6;
+      line-height: 1.45;
+    }
+
+    /* ---------------- TITLE OVERLAY ---------------- */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at center, rgba(6, 12, 26, 0.25) 0%, rgba(4, 7, 16, 0.78) 100%);
+      z-index: 35;
+      pointer-events: auto;
+    }
+    #title-overlay.hidden { display: none; }
+    .title-card {
+      max-width: 500px;
+      width: 100%;
+      background: rgba(9, 16, 34, 0.9);
+      border: 1px solid rgba(143, 211, 255, 0.45);
+      border-radius: 18px;
+      padding: 26px 26px 22px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .title-eyebrow {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--accent-brass);
+      text-transform: uppercase;
+    }
+    .title-main {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: clamp(32px, 6vw, 44px);
+      line-height: 1.08;
+      margin: 0;
+      color: #f4f9ff;
+      text-shadow: 0 2px 18px rgba(143, 211, 255, 0.35);
+    }
+    .title-desc {
+      font-size: 14px;
+      line-height: 1.5;
+      color: #c8dcf5;
+      margin: 0;
+    }
+    .title-stats {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      color: var(--accent-mint);
+      background: rgba(18, 36, 64, 0.6);
+      border: 1px solid rgba(126, 240, 181, 0.28);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .start-cta {
+      width: 100%;
+      max-width: 280px;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 1.5px solid var(--accent-cyan);
+      background: linear-gradient(135deg, #27629e 0%, #173c6b 100%);
+      color: #ffffff;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 20px;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(72, 162, 235, 0.35);
+      transition: transform 0.12s, box-shadow 0.15s;
+    }
+    .start-cta:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 26px rgba(110, 195, 255, 0.5);
+    }
+    .title-options {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+    .title-options label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    /* ---------------- LOGBOOK DRAWER ---------------- */
+    .logbook-card {
+      max-width: 760px;
+      width: 100%;
+      max-height: 88dvh;
+    }
+    .logbook-filters {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    #logbook-search {
+      flex: 1;
+      min-width: 150px;
+      background: rgba(6, 11, 22, 0.9);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 7px 10px;
+      color: var(--text-main);
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+    }
+    .logbook-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+      max-height: 48dvh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .log-item {
+      background: rgba(14, 24, 46, 0.8);
+      border: 1px solid rgba(143, 198, 245, 0.2);
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-main);
+    }
+    .log-item:hover { border-color: var(--accent-cyan); }
+    .log-item.logged { border-color: rgba(126, 240, 181, 0.5); }
+    .log-item.missed { border-color: rgba(255, 123, 138, 0.4); opacity: 0.8; }
+    .log-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .log-item-name {
+      font-size: 13px;
+      color: #e6f2ff;
+    }
+    .log-item-fact {
+      font-size: 11px;
+      color: var(--text-dim);
+      line-height: 1.35;
+    }
+
+    /* ---------------- CERTIFICATE MODAL ---------------- */
+    .cert-card {
+      max-width: 600px;
+      text-align: center;
+      border: 2px solid var(--accent-brass);
+      background: radial-gradient(circle at top, #132140 0%, #091122 100%);
+    }
+    .cert-seal {
+      width: 78px;
+      height: 78px;
+      margin: 0 auto;
+      border-radius: 50%;
+      border: 2px solid var(--accent-brass);
+      background: radial-gradient(circle, rgba(224, 190, 124, 0.28), rgba(224, 190, 124, 0.05));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 28px;
+      color: var(--accent-brass);
+      box-shadow: 0 0 24px rgba(224, 190, 124, 0.28);
+    }
+    .cert-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      text-align: left;
+    }
+    .cert-stat {
+      background: rgba(7, 13, 26, 0.72);
+      border: 1px solid rgba(224, 190, 124, 0.25);
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+    .cert-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    /* ---------------- RESPONSIVE: EDITOR PANE & MOBILE ---------------- */
+    @media (max-width: 860px) {
+      #observatory-dock {
+        width: 278px;
+        padding: 10px;
+      }
+      .eyepiece-frame {
+        width: 112px;
+        height: 112px;
+      }
+      #tutorial-banner {
+        width: min(320px, calc(100vw - 306px));
+      }
+    }
+
+    /* Portrait Phone Layout: Dock anchors cleanly at bottom below the sky dome */
+    @media (max-width: 680px) and (orientation: portrait) {
+      #top-bar {
+        top: calc(6px + var(--safe-top));
+        left: calc(8px + var(--safe-left));
+        right: calc(8px + var(--safe-right));
+        gap: 6px;
+      }
+      .hud-strip {
+        padding: 5px 8px;
+        gap: 8px;
+      }
+      .night-bar-wrap { min-width: 108px; }
+      .stat-value { font-size: 13px; }
+      .icon-btn {
+        min-height: 38px;
+        padding: 5px 9px;
+        font-size: 11px;
+      }
+      #observatory-dock {
+        top: auto;
+        left: calc(8px + var(--safe-left));
+        right: calc(8px + var(--safe-right));
+        bottom: calc(8px + var(--safe-bottom));
+        width: auto;
+        max-height: 43dvh;
+        padding: 9px;
+        gap: 6px;
+      }
+      .eyepiece-frame {
+        width: 88px;
+        height: 88px;
+      }
+      #classify-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 5px;
+      }
+      .classify-btn {
+        min-height: 40px;
+        padding: 5px 8px;
+      }
+      .classify-tip { display: none; }
+      #tutorial-banner {
+        bottom: auto;
+        top: calc(108px + var(--safe-top));
+        left: calc(10px + var(--safe-left));
+        right: calc(10px + var(--safe-right));
+        width: auto;
+      }
+      #horizon-alert {
+        top: calc(106px + var(--safe-top));
+        left: calc(10px + var(--safe-left));
+        font-size: 11px;
+      }
+      #toast-banner {
+        top: auto;
+        bottom: calc(44dvh + 14px);
+      }
+    }
+
+    /* Landscape Phone Layout (e.g. 844x390) */
+    @media (max-height: 460px) and (orientation: landscape) {
+      #top-bar {
+        top: calc(5px + var(--safe-top));
+        gap: 6px;
+      }
+      .hud-strip { padding: 4px 8px; gap: 7px; }
+      .icon-btn { min-height: 30px; padding: 4px 8px; font-size: 11px; }
+      #horizon-alert {
+        top: calc(48px + var(--safe-top));
+        font-size: 10.5px;
+        padding: 5px 9px;
+      }
+      #toast-banner {
+        top: calc(82px + var(--safe-top));
+        bottom: auto;
+        left: calc(14px + var(--safe-left));
+        transform: none;
+        font-size: 11.5px;
+        padding: 5px 10px;
+      }
+      #toast-banner.show {
+        transform: none;
+      }
+      #observatory-dock {
+        top: calc(44px + var(--safe-top));
+        bottom: calc(6px + var(--safe-bottom));
+        width: 282px;
+        padding: 7px 8px;
+        gap: 5px;
+        overflow-y: hidden;
+      }
+      .eyepiece-frame { width: 66px; height: 66px; }
+      .target-code { font-size: 15px; }
+      .target-sub { font-size: 10px; }
+      .coord-box { font-size: 9.5px; padding: 3px 5px; line-height: 1.25; }
+      .eyepiece-clue { display: none; }
+      .optics-bar { padding: 3px 6px; gap: 5px; }
+      #classify-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 4px;
+      }
+      .classify-tip { display: none; }
+      .classify-btn { padding: 4px 6px; min-height: 28px; }
+      .classify-top { font-size: 11px; }
+      #goto-input { padding: 4px 7px; font-size: 11px; }
+      #btn-goto-slew { min-height: 28px !important; padding: 3px 8px !important; }
+      #tutorial-banner {
+        width: min(270px, calc(100vw - 310px));
+        padding: 8px 10px;
+        gap: 4px;
+      }
+      .tut-title { font-size: 15px; }
+      .tut-body { font-size: 11.5px; }
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #cert-modal, #cert-modal * { visibility: visible; }
+      #cert-modal {
+        position: fixed;
+        inset: 0;
+        background: #ffffff;
+        color: #111111;
+      }
+      .cert-card {
+        background: #ffffff !important;
+        color: #111111 !important;
+        border: 3px double #8a6d3b !important;
+        box-shadow: none !important;
+      }
+      .cert-card .modal-title,
+      .cert-card .modal-body,
+      .cert-card .stat-value { color: #111111 !important; }
+      .cert-actions { display: none !important; }
+    }
+  </style>
+</head>
+<body class="title-active">
+  <canvas id="sky-canvas"></canvas>
+
+  <div id="hud-root">
+    <!-- Top Observatory Telemetry Bar -->
+    <div id="top-bar">
+      <div class="hud-strip interactive">
+        <div class="night-bar-wrap">
+          <div class="night-bar-head">
+            <span>DUSK</span>
+            <span id="sky-clock">7:30 PM</span>
+            <span>DAWN</span>
+          </div>
+          <div class="night-track"><div id="night-fill"></div></div>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Logged</span>
+          <span class="stat-value mint" id="hud-logged">0 / 110</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Score</span>
+          <span class="stat-value cyan" id="hud-score">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Time Left</span>
+          <span class="stat-value brass" id="hud-timer">10:00</span>
+        </div>
+      </div>
+
+      <div class="hud-strip interactive">
+        <button class="icon-btn" id="btn-logbook" title="Open Marathon Logbook (L)">Logbook</button>
+        <button class="icon-btn" id="btn-guide" title="Observing Guide &amp; Controls">Guide</button>
+        <button class="icon-btn" id="btn-mute" title="Toggle Audio">Audio: On</button>
+      </div>
+    </div>
+
+    <!-- Horizon Warning Pill -->
+    <button id="horizon-alert" class="interactive" title="Click to slew to the most urgent setting target">
+      <span id="horizon-alert-text">Setting Soon!</span>
+    </button>
+
+    <!-- Feedback Toast -->
+    <div id="toast-banner"></div>
+
+    <!-- Interactive Tutorial Wizard Banner -->
+    <div id="tutorial-banner" class="interactive">
+      <div class="tut-header">
+        <span id="tut-step-label">TUTORIAL · STEP 1 OF 4</span>
+        <button class="mini-btn" id="btn-tut-skip">Skip</button>
+      </div>
+      <div class="tut-title" id="tut-title">Slew the Telescope</div>
+      <div class="tut-body" id="tut-body"></div>
+      <div class="tut-actions">
+        <button class="mini-btn active" id="btn-tut-action">Slew to M42</button>
+        <button class="mini-btn" id="btn-tut-next" style="display:none;">Finish Tutorial</button>
+      </div>
+    </div>
+
+    <!-- Right / Bottom Eyepiece & Telescope Control Dock -->
+    <aside id="observatory-dock" class="interactive" aria-label="Telescope Eyepiece and Controls">
+      <div class="eyepiece-row">
+        <div class="eyepiece-frame">
+          <canvas id="eyepiece-canvas"></canvas>
+          <span class="eyepiece-mag" id="eyepiece-mag">65×</span>
+        </div>
+        <div class="target-meta">
+          <div class="target-code" id="target-code">Open Sky</div>
+          <div class="target-sub" id="target-sub">Slew reticle onto any Messier marker</div>
+          <div class="coord-box" id="coord-readout">
+            RA 05h 48m · Dec +34° 00′<br>
+            Alt 90° · Az 000°
+          </div>
+        </div>
+      </div>
+
+      <div class="eyepiece-clue" id="eyepiece-clue">
+        Tip: Tap, drag, or use WASD/Arrows to aim the reticle. Study the eyepiece sketch to classify each object!
+      </div>
+
+      <div class="optics-bar">
+        <label for="focus-slider">Focus</label>
+        <input id="focus-slider" type="range" min="0" max="100" value="50">
+        <button class="mini-btn" id="btn-autofocus" title="Auto-Focus (F)">Sharp</button>
+        <button class="mini-btn" id="btn-slew-mode" title="Toggle Fast/Fine Slew">Fast</button>
+      </div>
+
+      <div class="section-head">
+        <span>Classify Target</span>
+        <span id="classify-status">No Target Locked</span>
+      </div>
+      <div id="classify-grid"></div>
+
+      <div class="section-head">
+        <span>GoTo Computer</span>
+        <button class="mini-btn active" id="btn-next-target" title="Slew to next setting target (Space)">Next Setting</button>
+      </div>
+      <div class="goto-row">
+        <input id="goto-input" type="text" placeholder="e.g. M31, M42, 57..." aria-label="GoTo Messier Number">
+        <button class="icon-btn primary" id="btn-goto-slew" style="min-height:34px;padding:5px 10px;">GoTo</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-eyebrow">All-Sky Messier Marathon · 110 Deep-Sky Treasures</div>
+      <h1 class="title-main">Deep-Sky Marathon</h1>
+      <p class="title-desc">
+        Race Earth’s rotation from dusk to dawn! Slew your computerized backyard telescope across real sky coordinates, study luminous monochromatic eyepiece sketches, and classify all 110 Messier galaxies, nebulae, and star clusters before they set below the horizon.
+      </p>
+      <div class="title-stats" id="title-record">Best Marathon: 0 / 110 Logged · High Score: 0</div>
+      <button class="start-cta" id="btn-start">Begin Observing</button>
+      <div class="title-options">
+        <label>
+          <input type="checkbox" id="chk-tutorial" checked>
+          Interactive Guided Tutorial
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Educational Concept Explanation Modal -->
+  <div id="concept-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-badge" id="concept-badge">ASTRONOMY CONCEPT</div>
+      <h2 class="modal-title" id="concept-title">Sky Coordinates</h2>
+      <p class="modal-body" id="concept-body"></p>
+      <div class="realworld-box" id="concept-tip"></div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button class="icon-btn primary" id="btn-concept-ok">Got It — Back to Eyepiece</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Marathon Logbook / Catalog Drawer Modal -->
+  <div id="logbook-modal" class="modal-backdrop">
+    <div class="modal-card logbook-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <div>
+          <div class="modal-badge">OBSERVING LOGBOOK · M1–M110</div>
+          <h2 class="modal-title" style="font-size:24px;">Messier Marathon Catalog</h2>
+        </div>
+        <button class="icon-btn" id="btn-logbook-close">Close</button>
+      </div>
+      <div class="logbook-filters">
+        <input id="logbook-search" type="text" placeholder="Search M31, Orion, galaxy, Virgo...">
+        <button class="mini-btn active" data-filter="all">All (110)</button>
+        <button class="mini-btn" data-filter="logged">Logged</button>
+        <button class="mini-btn" data-filter="visible">Visible Now</button>
+        <button class="mini-btn" data-filter="missed">Missed</button>
+      </div>
+      <div class="logbook-grid" id="logbook-grid"></div>
+      <div style="font-size:12px;color:var(--text-dim);">
+        Click any visible object to slew your GoTo telescope directly to it, or read K–12 astronomy facts for every logged discovery!
+      </div>
+    </div>
+  </div>
+
+  <!-- Certificate of Completion & Grand Astronomer Modal -->
+  <div id="cert-modal" class="modal-backdrop">
+    <div class="modal-card cert-card">
+      <div class="cert-seal" id="cert-seal">★</div>
+      <div class="modal-badge" id="cert-badge">CERTIFICATE OF COMPLETION</div>
+      <h2 class="modal-title" id="cert-rank">Grand Astronomer</h2>
+      <p class="modal-body" id="cert-subtitle"></p>
+      <div class="cert-stats-grid">
+        <div class="cert-stat">
+          <div class="stat-label">Objects Logged</div>
+          <div class="stat-value mint" id="cert-logged">0 / 110</div>
+        </div>
+        <div class="cert-stat">
+          <div class="stat-label">Final Score</div>
+          <div class="stat-value cyan" id="cert-score">0</div>
+        </div>
+        <div class="cert-stat">
+          <div class="stat-label">Classification Accuracy</div>
+          <div class="stat-value brass" id="cert-accuracy">100%</div>
+        </div>
+        <div class="cert-stat">
+          <div class="stat-label">Objects Missed (Set)</div>
+          <div class="stat-value warn" id="cert-missed">0</div>
+        </div>
+      </div>
+      <div class="cert-actions">
+        <button class="icon-btn brass" id="btn-cert-print">Print Certificate</button>
+        <button class="icon-btn" id="btn-cert-logbook">View Logbook</button>
+        <button class="icon-btn primary" id="btn-cert-replay">New Marathon</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

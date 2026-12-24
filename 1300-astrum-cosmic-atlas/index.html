@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Astrum Cosmic Atlas — Multi-Messenger Observatory</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="starfield-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Top HUD Bar -->
+    <header class="hud-bar" role="banner">
+      <div class="hud-brand">
+        <span class="brand-orb" aria-hidden="true"></span>
+        <span class="brand-title">Astrum Cosmic Atlas</span>
+      </div>
+
+      <div class="hud-center">
+        <div id="timer-pill" class="timer-pill" aria-live="polite">
+          <span class="timer-label">MISSION</span>
+          <span id="timer-value" class="timer-value">03:00</span>
+          <span id="pause-tag" class="pause-tag" style="display: none;">PAUSED</span>
+        </div>
+
+        <div class="synthesis-wrap">
+          <div class="synthesis-header">
+            <span>Atlas Synthesis</span>
+            <span id="synthesis-pct" class="synthesis-pct">0%</span>
+          </div>
+          <div class="synthesis-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="synthesis-bar-aria">
+            <div id="synthesis-fill" class="synthesis-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-atlas" class="hud-btn accent" type="button" title="Inspect Cosmic Atlas &amp; Glossary">
+          Atlas &amp; Glossary
+        </button>
+        <button id="btn-help" class="hud-btn" type="button" title="Replay Interactive Tutorial">
+          Tutorial
+        </button>
+        <button id="btn-mute" class="hud-btn" type="button" aria-pressed="false" title="Toggle Audio">
+          Sound: ON
+        </button>
+      </div>
+    </header>
+
+    <!-- Interactive Tutorial Bar (in-flow so it never overlaps console cards) -->
+    <aside id="tutorial-dock" class="tutorial-dock hidden" aria-label="Interactive Tutorial">
+      <div class="tutorial-copy">
+        <div class="tutorial-meta-row">
+          <span id="tutorial-step-badge" class="modal-kicker" style="margin:0;">TUTORIAL • STEP 1 OF 3</span>
+          <span class="pause-tag">TIMER PAUSED</span>
+          <h2 id="tutorial-title" class="tutorial-heading"></h2>
+        </div>
+        <p id="tutorial-body" class="tutorial-text"></p>
+      </div>
+      <div class="tutorial-footer">
+        <button id="btn-tutorial-skip" class="secondary-btn" type="button">Skip</button>
+        <button id="btn-tutorial-next" class="primary-btn" type="button">Next</button>
+      </div>
+    </aside>
+
+    <!-- 2x2 Command Deck -->
+    <main id="console-grid" class="console-grid" aria-label="Observatory Command Consoles"></main>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- Title Screen Overlay -->
+  <section id="title-overlay" class="overlay-backdrop" aria-label="Mission Briefing">
+    <div class="modal-card title-card">
+      <span class="title-badge">Astrum 200-Game Grand Capstone</span>
+      <h1 class="title-heading">Astrum Cosmic Atlas</h1>
+      <p class="modal-body">
+        Welcome, <strong>Chief Cosmologist</strong>. Command our intergalactic multi-messenger observatory across four live consoles to compile the <strong>Atlas of the Observable Universe</strong> before the mission clock runs out.
+      </p>
+
+      <div class="title-pillars">
+        <div class="title-pillar-chip" style="border-left: 3px solid #10b981;">
+          <strong style="color:#6ee7b7;">1. Exoplanet Biosignatures</strong>
+          Earth-2.0 oxygen, water &amp; methane spectroscopy
+        </div>
+        <div class="title-pillar-chip" style="border-left: 3px solid #f59e0b;">
+          <strong style="color:#fde68a;">2. VLBI Black Hole Imaging</strong>
+          Global radio dish baseline &amp; phase alignment
+        </div>
+        <div class="title-pillar-chip" style="border-left: 3px solid #06b6d4;">
+          <strong style="color:#67e8f9;">3. Standard Sirens</strong>
+          Neutron-star gravitational-wave &amp; redshift sync
+        </div>
+        <div class="title-pillar-chip" style="border-left: 3px solid #8b5cf6;">
+          <strong style="color:#ddd6fe;">4. Quantum-Gravity Frontiers</strong>
+          Planck-scale spacetime foam interference
+        </div>
+      </div>
+
+      <div class="title-actions">
+        <button id="btn-start-mission" class="primary-btn" type="button">
+          Launch Observatory
+        </button>
+        <button id="btn-start-quick" class="secondary-btn" type="button">
+          Quick Start (Skip Tutorial)
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Waveform Calibration Mini-Game Modal -->
+  <section id="calibration-overlay" class="overlay-backdrop hidden" aria-label="Waveform Calibration">
+    <div class="modal-card calibration-card">
+      <div class="modal-header">
+        <div>
+          <div id="calib-kicker" class="modal-kicker">WAVEFORM CALIBRATION</div>
+          <h2 id="calib-title" class="modal-title">Align Observatory Signal</h2>
+        </div>
+        <button id="btn-calib-close" class="modal-close" type="button" aria-label="Close calibration">✕</button>
+      </div>
+
+      <p id="calib-hint" class="modal-body" style="font-size:14px;"></p>
+
+      <div class="oscilloscope-wrap">
+        <canvas id="calibration-canvas"></canvas>
+        <div class="osc-legend">
+          <span>--- Target Cosmic Signal</span>
+          <span id="calib-wave-legend" style="color:#38bdf8;">━━ Your Receiver Signal</span>
+        </div>
+      </div>
+
+      <div class="match-meter-row">
+        <span style="font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;">Signal Lock</span>
+        <div class="match-bar-track">
+          <div id="calib-match-fill" class="match-bar-fill"></div>
+        </div>
+        <span id="calib-match-pct" class="match-pct-val">0%</span>
+      </div>
+
+      <div class="control-group" id="calib-freq-group">
+        <div class="control-label-row">
+          <label for="slider-freq">Frequency (Wave Spacing)</label>
+          <span id="val-freq" class="control-value">2.00 Hz</span>
+        </div>
+        <input id="slider-freq" class="calib-slider" type="range" min="1.0" max="4.2" step="0.02" value="2.0">
+      </div>
+
+      <div class="control-group" id="calib-phase-group">
+        <div class="control-label-row">
+          <label for="slider-phase">Phase (Wave Shift)</label>
+          <span id="val-phase" class="control-value">0°</span>
+        </div>
+        <input id="slider-phase" class="calib-slider" type="range" min="0" max="100" step="1" value="0">
+      </div>
+    </div>
+  </section>
+
+  <!-- K-12 Concept Explanation Modal -->
+  <section id="concept-overlay" class="overlay-backdrop hidden" aria-label="Science Concept Brief">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+            <span id="concept-kicker" class="modal-kicker" style="margin:0;">SCIENCE BRIEF</span>
+            <span class="pause-tag">TIMER PAUSED</span>
+          </div>
+          <h2 id="concept-title" class="modal-title"></h2>
+        </div>
+        <button id="btn-concept-close" class="modal-close" type="button" aria-label="Close science brief">✕</button>
+      </div>
+
+      <p id="concept-summary" class="modal-body"></p>
+
+      <div class="concept-box">
+        <strong>Everyday Analogy</strong>
+        <span id="concept-analogy"></span>
+      </div>
+
+      <div class="concept-box" style="border-left-color:#10b981;">
+        <strong>How Our Console Measures It</strong>
+        <span id="concept-how"></span>
+      </div>
+
+      <div class="concept-box" style="border-left-color:#f59e0b;">
+        <strong>Real-World Observatory Tool</strong>
+        <span id="concept-tool"></span>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; margin-top:4px;">
+        <button id="btn-concept-continue" class="primary-btn" type="button">Got It — Continue</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cosmic Atlas & Glossary Modal -->
+  <section id="atlas-overlay" class="overlay-backdrop hidden" aria-label="Cosmic Atlas and Glossary">
+    <div class="modal-card" style="max-width:720px;">
+      <div class="modal-header">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+            <span class="modal-kicker" style="margin:0;">OBSERVATORY ARCHIVE</span>
+            <span class="pause-tag">TIMER PAUSED</span>
+          </div>
+          <h2 class="modal-title">Atlas of the Observable Universe</h2>
+        </div>
+        <button id="btn-atlas-close" class="modal-close" type="button" aria-label="Close Atlas">✕</button>
+      </div>
+
+      <div class="atlas-tabs" role="tablist">
+        <button id="tab-discoveries" class="tab-btn active" type="button" role="tab" aria-selected="true">
+          Atlas Discoveries
+        </button>
+        <button id="tab-glossary" class="tab-btn" type="button" role="tab" aria-selected="false">
+          Space Glossary
+        </button>
+      </div>
+
+      <div id="atlas-content" class="atlas-list"></div>
+    </div>
+  </section>
+
+  <!-- Game Over / Victory Summary Modal -->
+  <section id="gameover-overlay" class="overlay-backdrop hidden" aria-label="Mission Summary">
+    <div class="modal-card" style="max-width:660px; text-align:center; align-items:center;">
+      <span id="gameover-kicker" class="title-badge">MISSION COMPLETE</span>
+      <h2 id="gameover-title" class="title-heading" style="font-size:clamp(26px, 4vw, 38px);"></h2>
+      <p id="gameover-subtitle" class="modal-body"></p>
+
+      <div id="gameover-stats" class="title-pillars" style="width:100%;"></div>
+      <div id="gameover-atlas-summary" class="atlas-list" style="width:100%; text-align:left; max-height:220px; overflow-y:auto;"></div>
+
+      <div class="title-actions">
+        <button id="btn-play-again" class="primary-btn" type="button">Play Again</button>
+        <button id="btn-view-atlas-end" class="secondary-btn" type="button">Inspect Full Atlas</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
