@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Ergosphere Surf — Kerr Black Hole Orbital Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-obsidian: #060811;
+      --panel-bg: rgba(8, 12, 24, 0.84);
+      --panel-border: rgba(242, 193, 78, 0.34);
+      --gold: #f4c452;
+      --gold-bright: #ffe18c;
+      --amber: #f58a38;
+      --cyan: #5ae4ff;
+      --danger: #ff5c6c;
+      --success: #5cf2a4;
+      --text-main: #f4f6fb;
+      --text-muted: #9eb0cc;
+      --font-display: 'ChakraPetch', system-ui, sans-serif;
+      --font-mono: 'SpaceMono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-obsidian);
+      color: var(--text-main);
+      font-family: var(--font-display);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-screen overlay root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 50%, rgba(6, 8, 17, 0.28) 0%, rgba(6, 8, 17, 0.72) 78%);
+      pointer-events: auto;
+      text-align: center;
+    }
+
+    .title-badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(8, 16, 30, 0.78);
+      border: 1px solid rgba(90, 228, 255, 0.35);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .title-heading {
+      margin: 0;
+      font-size: clamp(36px, 6.5vw, 64px);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      text-shadow: 0 0 28px rgba(244, 196, 82, 0.45), 0 4px 12px rgba(0, 0, 0, 0.85);
+      line-height: 1.05;
+    }
+
+    .title-sub {
+      max-width: 560px;
+      margin: 12px 0 26px;
+      font-size: clamp(14px, 2vw, 18px);
+      line-height: 1.45;
+      color: #dbe5f5;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+      background: rgba(6, 10, 20, 0.52);
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: 1px solid rgba(244, 196, 82, 0.2);
+    }
+
+    .btn-primary {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #0b0e17;
+      background: linear-gradient(135deg, #ffe28a 0%, #f4b93e 60%, #e08d22 100%);
+      border: none;
+      border-radius: 12px;
+      padding: 14px 34px;
+      min-height: 48px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(244, 196, 82, 0.4), 0 6px 16px rgba(0, 0, 0, 0.55);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .title-hint {
+      margin-top: 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    }
+
+    /* Top HUD Row */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .telemetry-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .zone-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 5px 10px;
+      border-radius: 8px;
+      text-transform: uppercase;
+      border: 1px solid currentColor;
+      white-space: nowrap;
+    }
+
+    .zone-safe { color: var(--cyan); background: rgba(90, 228, 255, 0.12); }
+    .zone-isco { color: #ffbe5c; background: rgba(255, 190, 92, 0.14); }
+    .zone-ergosphere { color: var(--gold-bright); background: rgba(244, 196, 82, 0.22); box-shadow: 0 0 12px rgba(244, 196, 82, 0.35); }
+    .zone-horizon { color: var(--danger); background: rgba(255, 92, 108, 0.2); }
+
+    .stat-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      min-width: 68px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.25;
+    }
+
+    .stat-value.boosted {
+      color: var(--success);
+      text-shadow: 0 0 10px rgba(92, 242, 164, 0.55);
+    }
+
+    /* Right side: Mission Card + Utility buttons */
+    .hud-top-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      max-width: 310px;
+    }
+
+    .util-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-icon {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--gold-bright);
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      min-height: 40px;
+      min-width: 40px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      backdrop-filter: blur(8px);
+    }
+
+    .btn-icon:hover {
+      border-color: var(--gold);
+      background: rgba(244, 196, 82, 0.16);
+    }
+
+    .mission-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      backdrop-filter: blur(8px);
+      width: 100%;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .mission-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .mission-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .mission-progress {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--cyan);
+    }
+
+    .mission-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 0 0 3px;
+    }
+
+    .mission-desc {
+      font-size: 13px;
+      line-height: 1.35;
+      color: #c7d5ea;
+      margin: 0;
+    }
+
+    /* Toast / Event Banner */
+    #status-banner {
+      position: fixed;
+      left: 50%;
+      bottom: 78px;
+      transform: translateX(-50%);
+      z-index: 16;
+      background: rgba(10, 16, 32, 0.92);
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      letter-spacing: 0.04em;
+      box-shadow: 0 0 18px rgba(244, 196, 82, 0.3);
+      text-align: center;
+      max-width: min(90vw, 480px);
+      transition: opacity 0.25s ease;
+    }
+
+    /* Bottom Control Dock */
+    #hud-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      backdrop-filter: blur(8px);
+    }
+
+    .btn-orbit {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text-main);
+      background: rgba(20, 30, 52, 0.9);
+      border: 1px solid rgba(158, 176, 204, 0.35);
+      border-radius: 9px;
+      padding: 9px 12px;
+      min-height: 44px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-orbit.active-pro {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(90, 228, 255, 0.14);
+    }
+
+    .btn-orbit.active-retro {
+      border-color: var(--amber);
+      color: #ffbd78;
+      background: rgba(245, 138, 56, 0.16);
+    }
+
+    .spin-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 6px;
+    }
+
+    .spin-control label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .spin-control input[type="range"] {
+      width: 96px;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    #btn-penrose {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: rgba(22, 28, 44, 0.88);
+      border: 1px solid rgba(158, 176, 204, 0.3);
+      border-radius: 12px;
+      padding: 12px 18px;
+      min-height: 48px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    #btn-penrose.ready {
+      color: #0b0e17;
+      background: linear-gradient(135deg, #ffe594 0%, #f4c452 55%, #f58a38 100%);
+      border-color: #fff2c2;
+      box-shadow: 0 0 22px rgba(244, 196, 82, 0.65);
+      animation: pulse-gold 1.3s infinite ease-in-out;
+    }
+
+    @keyframes pulse-gold {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 18px rgba(244, 196, 82, 0.55); }
+      50% { transform: scale(1.03); box-shadow: 0 0 28px rgba(255, 225, 140, 0.85); }
+    }
+
+    /* Educational Modal / Tutorial / Field Guide */
+    #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(4, 7, 15, 0.72);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(560px, 100%);
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(14, 20, 38, 0.96) 0%, rgba(8, 12, 24, 0.98) 100%);
+      border: 1px solid rgba(244, 196, 82, 0.52);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75), 0 0 32px rgba(244, 196, 82, 0.16);
+    }
+
+    .modal-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      margin: 0 0 12px;
+      font-size: clamp(20px, 3.2vw, 26px);
+      font-weight: 700;
+      color: var(--gold-bright);
+      line-height: 1.2;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.55;
+      color: #e4ecf8;
+      margin: 0 0 14px;
+    }
+
+    .modal-analogy {
+      background: rgba(244, 196, 82, 0.1);
+      border-left: 3px solid var(--gold);
+      border-radius: 0 10px 10px 0;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      line-height: 1.48;
+      color: #ffeec2;
+    }
+
+    .modal-vocab {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+
+    .vocab-chip {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #b7efff;
+      background: rgba(90, 228, 255, 0.1);
+      border: 1px solid rgba(90, 228, 255, 0.3);
+      border-radius: 8px;
+      padding: 5px 9px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-secondary {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text-main);
+      background: rgba(30, 42, 70, 0.85);
+      border: 1px solid rgba(158, 176, 204, 0.4);
+      border-radius: 10px;
+      padding: 10px 18px;
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    .guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .guide-entry {
+      background: rgba(18, 26, 46, 0.8);
+      border: 1px solid rgba(244, 196, 82, 0.22);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .guide-entry h4 {
+      margin: 0 0 4px;
+      font-size: 15px;
+      color: var(--gold-bright);
+    }
+
+    .guide-entry p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #d4e0f2;
+    }
+
+    /* Responsive adjustments for narrow & phone viewports */
+    @media (max-width: 760px) {
+      #ui-root {
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      }
+      #hud-top {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding-left: 44px; /* clear host top-left Play button on phones */
+      }
+      .telemetry-strip {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      .stat-item {
+        min-width: 54px;
+      }
+      .stat-value {
+        font-size: 13px;
+      }
+      .hud-top-right {
+        max-width: 100%;
+        flex-direction: row-reverse;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+      .mission-card {
+        padding: 7px 10px;
+        flex: 1;
+      }
+      .mission-title {
+        font-size: 14px;
+      }
+      .mission-desc {
+        font-size: 12px;
+      }
+      #hud-bottom {
+        justify-content: center;
+        gap: 6px;
+      }
+      .control-group {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      .btn-orbit {
+        font-size: 12px;
+        padding: 8px 10px;
+      }
+      .spin-control input[type="range"] {
+        width: 74px;
+      }
+      #btn-penrose {
+        width: 100%;
+        font-size: 14px;
+        padding: 11px 14px;
+      }
+    }
+
+    /* Non-blocking interactive onboarding coach card */
+    #tutorial-bar {
+      position: fixed;
+      left: max(14px, env(safe-area-inset-left));
+      top: 76px;
+      z-index: 15;
+      max-width: min(350px, calc(100vw - 28px));
+      background: rgba(10, 16, 32, 0.92);
+      border: 1px solid rgba(244, 196, 82, 0.6);
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6), 0 0 20px rgba(244, 196, 82, 0.16);
+      backdrop-filter: blur(8px);
+    }
+
+    .tut-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .tut-kicker {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .tut-title {
+      margin: 0 0 4px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gold-bright);
+    }
+
+    .tut-body {
+      margin: 0 0 8px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: #dbe5f5;
+    }
+
+    .tut-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .tut-btn {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 6px 12px;
+      min-height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid rgba(244, 196, 82, 0.45);
+      background: linear-gradient(135deg, #ffe28a 0%, #f4b93e 100%);
+      color: #0b0e17;
+    }
+
+    .tut-btn-skip {
+      background: rgba(24, 34, 58, 0.85);
+      color: var(--text-muted);
+      border-color: rgba(158, 176, 204, 0.35);
+    }
+
+    @media (max-width: 760px) {
+      #tutorial-bar {
+        top: 154px;
+        left: 10px;
+        max-width: calc(100vw - 20px);
+      }
+    }
+
+    @media (max-height: 460px) {
+      /* Phone landscape compact layout */
+      #hud-top {
+        flex-direction: row;
+        align-items: flex-start;
+        padding-left: 44px;
+      }
+      .hud-top-right {
+        max-width: 240px;
+        flex-direction: column;
+        align-items: flex-end;
+      }
+      .mission-desc {
+        display: none;
+      }
+      #hud-bottom {
+        justify-content: space-between;
+        flex-wrap: nowrap;
+      }
+      .btn-orbit {
+        min-height: 36px;
+        padding: 6px 9px;
+        font-size: 12px;
+      }
+      #btn-penrose {
+        width: auto;
+        min-height: 38px;
+        padding: 7px 12px;
+        font-size: 12px;
+      }
+      #tutorial-bar {
+        top: 66px;
+        left: 12px;
+        max-width: 265px;
+        padding: 7px 10px;
+      }
+      .tut-body {
+        font-size: 11px;
+        margin-bottom: 5px;
+      }
+      .tut-btn {
+        min-height: 30px;
+        padding: 4px 10px;
+      }
+      .modal-card {
+        padding: 14px 16px;
+        max-height: 92dvh;
+      }
+      .modal-title {
+        font-size: 18px;
+        margin-bottom: 6px;
+      }
+      .modal-body {
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+      .modal-analogy {
+        padding: 6px 10px;
+        font-size: 12px;
+        margin-bottom: 8px;
+      }
+      .modal-vocab {
+        margin-bottom: 10px;
+      }
+      .btn-primary, .btn-secondary {
+        padding: 8px 16px;
+        min-height: 38px;
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Live-canvas Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-badge">Kerr General Relativity Orbital Lab</div>
+    <h1 class="title-heading">Ergosphere Surf</h1>
+    <p class="title-sub">
+      A spinning black hole twists spacetime around it like a blender in honey.
+      Compare co-rotating vs. counter-rotating orbits, dive into the Ergosphere,
+      and drop ballast to steal rotational energy via the Penrose Process!
+    </p>
+    <button id="btn-start" class="btn-primary interactive" type="button">Launch Mission</button>
+    <div id="title-controls-hint" class="title-hint">WASD / Arrows to Thrust • SPACE to Drop Ballast • Touch Drag Supported</div>
+  </div>
+
+  <!-- In-Game HUD Overlay -->
+  <div id="ui-root" class="hidden">
+    <div id="hud-top">
+      <div class="telemetry-strip interactive">
+        <span id="zone-pill" class="zone-pill zone-safe">Safe Space</span>
+        <div class="stat-group">
+          <div class="stat-item">
+            <span class="stat-label">Energy (E)</span>
+            <span id="stat-energy" class="stat-value">1.000</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Ang. Mom (L)</span>
+            <span id="stat-momentum" class="stat-value">+3.40</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Spin (a/M)</span>
+            <span id="stat-spin" class="stat-value">0.92</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Score</span>
+            <span id="stat-score" class="stat-value">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="util-row">
+          <button id="btn-guide" class="btn-icon interactive" type="button" title="Field Guide">? Guide</button>
+          <button id="btn-mute" class="btn-icon interactive" type="button" title="Toggle Audio">SFX On</button>
+        </div>
+        <div class="mission-card interactive">
+          <div class="mission-header">
+            <span id="mission-tag" class="mission-tag">Mission 1 / 4</span>
+            <span id="mission-progress" class="mission-progress">0 / 2</span>
+          </div>
+          <div id="mission-title" class="mission-title">Co-Rotating ISCO Surf</div>
+          <p id="mission-desc" class="mission-desc">Surf with the black hole's spin near the cyan ISCO ring and collect 2 telemetry buoys.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="tutorial-bar" class="interactive hidden">
+      <div class="tut-header">
+        <span id="tut-kicker" class="tut-kicker">Onboarding • Step 1 of 3</span>
+      </div>
+      <div id="tut-title" class="tut-title">Welcome, Relativistic Navigator!</div>
+      <p id="tut-body" class="tut-body"></p>
+      <div class="tut-actions">
+        <button id="tut-skip" class="tut-btn tut-btn-skip" type="button">Skip</button>
+        <button id="tut-next" class="tut-btn" type="button">Next</button>
+      </div>
+    </div>
+
+    <div id="status-banner" class="hidden"></div>
+
+    <div id="hud-bottom">
+      <div class="control-group interactive">
+        <button id="btn-corot" class="btn-orbit active-pro" type="button">Co-Rot Orbit</button>
+        <button id="btn-counterrot" class="btn-orbit" type="button">Counter-Rot</button>
+        <button id="btn-reset" class="btn-orbit" type="button">Reset</button>
+        <div class="spin-control">
+          <label for="spin-slider">Spin <span id="spin-slider-val">0.92</span></label>
+          <input id="spin-slider" type="range" min="0" max="0.99" step="0.01" value="0.92">
+        </div>
+      </div>
+
+      <button id="btn-penrose" class="interactive" type="button">Drop Ballast (Enter Ergosphere)</button>
+    </div>
+  </div>
+
+  <!-- Educational / Tutorial / Field Guide Modal -->
+  <div id="modal-backdrop" class="hidden">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div id="modal-kicker" class="modal-kicker">Astrophysics Briefing</div>
+      <h2 id="modal-title" class="modal-title">Concept Title</h2>
+      <p id="modal-body" class="modal-body"></p>
+      <div id="modal-analogy" class="modal-analogy hidden"></div>
+      <div id="modal-vocab" class="modal-vocab hidden"></div>
+      <div id="modal-guide-list" class="guide-list hidden"></div>
+      <div id="modal-actions" class="modal-actions">
+        <button id="modal-btn-secondary" class="btn-secondary hidden" type="button">Skip</button>
+        <button id="modal-btn-primary" class="btn-primary" type="button">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

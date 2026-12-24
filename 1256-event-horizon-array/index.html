@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Event Horizon Array</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #04060a;
+      color: #f4e6cf;
+      font-family: 'ChakraPetch', system-ui, sans-serif;
+    }
+
+    #game-canvas {
+      display: block;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Screen Overlay over Live Animated Canvas */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 48%, rgba(8, 12, 20, 0.35), rgba(3, 5, 10, 0.84) 72%);
+      z-index: 40;
+      text-align: center;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      padding: 24px 26px;
+      background: rgba(7, 10, 18, 0.86);
+      border: 1.5px solid rgba(255, 178, 72, 0.55);
+      border-radius: 14px;
+      box-shadow: 0 0 42px rgba(255, 132, 24, 0.2), inset 0 0 24px rgba(255, 178, 72, 0.06);
+    }
+
+    .title-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: #38e8ff;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      color: #ffcf7d;
+      text-shadow: 0 0 24px rgba(255, 148, 36, 0.55);
+      letter-spacing: 0.04em;
+    }
+
+    .title-desc {
+      margin: 0 0 18px;
+      font-size: clamp(14px, 2vw, 16px);
+      line-height: 1.48;
+      color: #dfd4c3;
+    }
+
+    .title-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .title-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 178, 72, 0.12);
+      border: 1px solid rgba(255, 178, 72, 0.35);
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffd592;
+    }
+
+    .primary-btn {
+      min-height: 48px;
+      padding: 12px 28px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #090704;
+      background: linear-gradient(135deg, #ffd47a, #ff9624);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(255, 152, 36, 0.48);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .secondary-btn {
+      min-height: 44px;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f6e7ce;
+      background: rgba(12, 18, 30, 0.9);
+      border: 1px solid rgba(255, 178, 72, 0.42);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .secondary-btn:hover {
+      background: rgba(28, 38, 56, 0.95);
+      border-color: #ffb838;
+    }
+
+    /* HUD Overlay Container */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 20;
+    }
+
+    /* Top Telemetry Bar */
+    .hud-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      background: rgba(6, 10, 18, 0.86);
+      border: 1px solid rgba(255, 178, 72, 0.35);
+      border-radius: 10px;
+      pointer-events: auto;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .hud-meter {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 112px;
+    }
+
+    .hud-meter-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #d9c9b2;
+    }
+
+    .hud-bar {
+      height: 7px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .hud-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff8c1a, #ffd166);
+      transition: width 0.18s ease;
+    }
+
+    .hud-bar-fill.cyan {
+      background: linear-gradient(90deg, #1db8e8, #5ff2ff);
+    }
+
+    .hud-bar-fill.ready {
+      background: linear-gradient(90deg, #19c97b, #5bffb0);
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2px 8px;
+      border-left: 1px solid rgba(255, 178, 72, 0.22);
+    }
+
+    .hud-stat-label {
+      font-size: 10px;
+      color: #b7a994;
+      letter-spacing: 0.06em;
+    }
+
+    .hud-stat-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffd47a;
+    }
+
+    .hud-stat-val.ready {
+      color: #34f59a;
+    }
+
+    .compact-btn {
+      min-height: 36px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      color: #f6e7ce;
+      background: rgba(14, 22, 36, 0.92);
+      border: 1px solid rgba(255, 178, 72, 0.42);
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .compact-btn:hover {
+      border-color: #ffd166;
+      background: rgba(26, 36, 56, 0.96);
+    }
+
+    .target-btn {
+      color: #ffd47a;
+      border-color: rgba(255, 190, 76, 0.65);
+      background: rgba(42, 26, 8, 0.82);
+    }
+
+    /* Contextual Tutorial Banner */
+    #tutorial-banner {
+      align-self: center;
+      margin-top: 6px;
+      padding: 6px 14px;
+      max-width: 760px;
+      background: rgba(8, 14, 24, 0.9);
+      border: 1px solid rgba(56, 232, 255, 0.45);
+      border-radius: 999px;
+      font-size: 13px;
+      color: #dff9ff;
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+    }
+
+    /* Observatory Tooltip Pill */
+    #obs-info-pill {
+      align-self: flex-start;
+      margin-top: auto;
+      margin-bottom: 6px;
+      padding: 6px 12px;
+      max-width: 520px;
+      background: rgba(8, 12, 20, 0.92);
+      border: 1px solid rgba(255, 190, 76, 0.5);
+      border-radius: 8px;
+      font-size: 12px;
+      color: #ffe2b3;
+      pointer-events: none;
+    }
+
+    /* Bottom Control Dock */
+    .hud-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: rgba(6, 10, 18, 0.9);
+      border: 1px solid rgba(255, 178, 72, 0.35);
+      border-radius: 10px;
+      pointer-events: auto;
+    }
+
+    .dock-section {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .dock-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #b7a994;
+      margin-right: 4px;
+    }
+
+    .tuner-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 240px;
+      flex: 1;
+      max-width: 440px;
+    }
+
+    .tuner-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #d8c8b0;
+    }
+
+    #freq-readout {
+      color: #ffb838;
+    }
+
+    #freq-readout.locked {
+      color: #34f59a;
+    }
+
+    #freq-slider {
+      width: 100%;
+      accent-color: #ffb838;
+      cursor: pointer;
+      height: 22px;
+    }
+
+    #freq-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .freq-preset-btn {
+      padding: 3px 7px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cfefff;
+      background: rgba(16, 28, 44, 0.88);
+      border: 1px solid rgba(56, 232, 255, 0.35);
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .freq-preset-btn:hover {
+      border-color: #38e8ff;
+      background: rgba(24, 44, 68, 0.95);
+    }
+
+    /* Educational & Focus Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 4, 9, 0.76);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      padding: 20px 22px;
+      background: rgba(9, 13, 23, 0.97);
+      border: 1.5px solid rgba(255, 178, 72, 0.6);
+      border-radius: 14px;
+      box-shadow: 0 0 36px rgba(255, 138, 28, 0.25);
+    }
+
+    .modal-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #081218;
+      background: #38e8ff;
+      margin-bottom: 8px;
+    }
+
+    .modal-badge.gold {
+      background: linear-gradient(135deg, #ffd47a, #ff9d2e);
+    }
+
+    .modal-title {
+      margin: 0 0 10px;
+      font-size: 22px;
+      color: #ffd58a;
+    }
+
+    .modal-body {
+      margin: 0 0 12px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #e9dfd0;
+    }
+
+    .modal-analogy {
+      margin: 0 0 12px;
+      padding: 10px 12px;
+      background: rgba(255, 178, 72, 0.1);
+      border-left: 3px solid #ffb838;
+      border-radius: 6px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #ffe2b3;
+    }
+
+    .modal-hint {
+      margin: 0 0 16px;
+      padding: 8px 12px;
+      background: rgba(56, 232, 255, 0.1);
+      border: 1px solid rgba(56, 232, 255, 0.35);
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #aef4ff;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .fact-card {
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: rgba(255, 178, 72, 0.08);
+      border: 1px solid rgba(255, 178, 72, 0.28);
+      border-radius: 8px;
+    }
+
+    .fact-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #38e8ff;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+    }
+
+    .fact-text {
+      font-size: 14px;
+      line-height: 1.42;
+      color: #eee4d4;
+    }
+
+    .score-banner {
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      background: rgba(52, 245, 154, 0.12);
+      border: 1px solid rgba(52, 245, 154, 0.45);
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #5bffb0;
+      text-align: center;
+    }
+
+    .glossary-item {
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 178, 72, 0.2);
+    }
+
+    .glossary-item:last-child {
+      border-bottom: none;
+    }
+
+    .glossary-item-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffd47a;
+      margin-bottom: 4px;
+    }
+
+    .glossary-item-body {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #e4d8c8;
+      margin-bottom: 4px;
+    }
+
+    .glossary-item-analogy {
+      font-size: 12px;
+      color: #9eeaff;
+    }
+
+    @media (max-width: 720px) {
+      .hud-top {
+        padding: 5px 8px;
+        gap: 6px;
+      }
+      .hud-meter {
+        min-width: 96px;
+      }
+      #tutorial-banner {
+        font-size: 12px;
+        padding: 5px 10px;
+        border-radius: 10px;
+      }
+      .hud-bottom {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      .tuner-box {
+        min-width: 180px;
+      }
+      .compact-btn {
+        min-height: 40px;
+        font-size: 12px;
+      }
+    }
+
+    @media (max-height: 450px) {
+      .modal-card {
+        padding: 12px 16px;
+        max-height: 92dvh;
+      }
+      .modal-title {
+        font-size: 18px;
+        margin-bottom: 6px;
+      }
+      .modal-body, .modal-analogy, .modal-hint {
+        font-size: 13px;
+        margin-bottom: 8px;
+        padding: 6px 10px;
+      }
+      .hud-bottom {
+        padding: 4px 8px;
+      }
+      #freq-presets {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">Event Horizon Telescope Simulation</div>
+      <h1 class="title-heading">EVENT HORIZON ARRAY</h1>
+      <p class="title-desc">
+        Link mountain-top radio telescopes from Antarctica to Chile, Hawaii, and Spain into one planet-sized virtual lens. Rotate Earth, filter atmospheric phase noise, and bring M87* and Sagittarius A* into razor-sharp amber focus.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">VLBI Baselines</span>
+        <span class="title-pill">Earth Rotation UV Lens</span>
+        <span class="title-pill">Spectral Filtering</span>
+        <span class="title-pill">Baseline Stitching</span>
+      </div>
+      <button id="btn-start" class="primary-btn" type="button">START OBSERVATION</button>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD Overlay -->
+  <div id="hud-root" class="hidden">
+    <div>
+      <div class="hud-top">
+        <div class="hud-group">
+          <button id="btn-target-switch" class="compact-btn target-btn" type="button">TARGET 1: M87* ▾</button>
+
+          <div class="hud-meter">
+            <div class="hud-meter-top">
+              <span>UV COVERAGE</span>
+              <span id="hud-cov-val">0% / 85%</span>
+            </div>
+            <div class="hud-bar"><div id="hud-cov-fill" class="hud-bar-fill cyan"></div></div>
+          </div>
+
+          <div class="hud-meter">
+            <div class="hud-meter-top">
+              <span>SIGNAL CLARITY</span>
+              <span id="hud-clar-val">62% / 80%</span>
+            </div>
+            <div class="hud-bar"><div id="hud-clar-fill" class="hud-bar-fill"></div></div>
+          </div>
+
+          <div class="hud-stat">
+            <span class="hud-stat-label">STITCHED</span>
+            <span id="hud-stitch-val" class="hud-stat-val">0 / 1</span>
+          </div>
+
+          <div class="hud-stat">
+            <span class="hud-stat-label">SCORE</span>
+            <span id="hud-score-val" class="hud-stat-val">0</span>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <button id="btn-glossary" class="compact-btn" type="button">GUIDE</button>
+          <button id="btn-mute" class="compact-btn" type="button">AUDIO: ON</button>
+        </div>
+      </div>
+
+      <div id="tutorial-banner" class="hidden">
+        <span id="tutorial-text"></span>
+      </div>
+    </div>
+
+    <div id="obs-info-pill" class="hidden"></div>
+
+    <div class="hud-bottom">
+      <div class="dock-section">
+        <span class="dock-label">EARTH SPIN</span>
+        <button id="btn-spin-left" class="compact-btn" type="button" aria-label="Rotate Earth West">◀</button>
+        <button id="btn-spin-toggle" class="compact-btn" type="button">SPIN: 1×</button>
+        <button id="btn-spin-right" class="compact-btn" type="button" aria-label="Rotate Earth East">▶</button>
+      </div>
+
+      <div class="tuner-box">
+        <div class="tuner-header">
+          <span>SPECTRAL FILTER</span>
+          <span id="freq-readout">215 GHz</span>
+        </div>
+        <input id="freq-slider" type="range" min="200" max="360" step="1" value="215" aria-label="Spectral Filter Frequency">
+        <div id="freq-presets"></div>
+      </div>
+
+      <div class="dock-section">
+        <button id="btn-uv-toggle" class="compact-btn" type="button">UV LENS: ON</button>
+        <button id="btn-clear-links" class="compact-btn" type="button">CLEAR LINKS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- K-12 Educational Concept Pop-Up Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div id="concept-badge" class="modal-badge">NEW CONCEPT</div>
+      <h2 id="concept-title" class="modal-title">Concept Title</h2>
+      <p id="concept-summary" class="modal-body"></p>
+      <p id="concept-analogy" class="modal-analogy"></p>
+      <div id="concept-hint" class="modal-hint"></div>
+      <div class="modal-actions">
+        <button id="btn-concept-close" class="primary-btn" type="button">GOT IT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Focus Lock Celebration Modal -->
+  <div id="focus-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-badge gold">IMAGE RECONSTRUCTED</div>
+      <h2 id="focus-title" class="modal-title">M87* — FOCUS LOCKED!</h2>
+      <p id="focus-subtitle" class="modal-body"></p>
+      <div id="focus-score-line" class="score-banner"></div>
+      <div id="focus-facts-list"></div>
+      <div class="modal-actions">
+        <button id="btn-focus-stay" class="secondary-btn" type="button">KEEP OBSERVING</button>
+        <button id="btn-focus-next" class="primary-btn" type="button">NEXT TARGET: SAGITTARIUS A*</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Science Glossary / Guide Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-badge">ASTROPHYSICS FIELD GUIDE</div>
+      <h2 class="modal-title">How the Event Horizon Array Works</h2>
+      <div id="glossary-list"></div>
+      <div class="modal-actions">
+        <button id="btn-glossary-close" class="primary-btn" type="button">BACK TO ARRAY</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

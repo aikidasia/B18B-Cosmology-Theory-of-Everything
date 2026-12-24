@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Stellar Fate Scale</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #060a18;
+      color: #e2e8f0;
+      font-family: 'Chakra Petch', sans-serif;
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ================= TITLE OVERLAY ================= */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(10, 18, 42, 0.45), rgba(4, 7, 18, 0.86));
+      backdrop-filter: blur(4px);
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      padding: 28px 28px 26px;
+      border-radius: 20px;
+      background: linear-gradient(160deg, rgba(12, 22, 48, 0.94), rgba(6, 11, 28, 0.96));
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      text-align: center;
+    }
+
+    .title-eyebrow {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .title-card h1 {
+      margin: 0 0 10px;
+      font-size: clamp(32px, 5vw, 46px);
+      line-height: 1.08;
+      letter-spacing: 0.03em;
+      background: linear-gradient(120deg, #e0f2fe 10%, #38bdf8 52%, #fbbf24 95%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 24px rgba(56, 189, 248, 0.25);
+    }
+
+    .title-desc {
+      margin: 0 auto 20px;
+      max-width: 470px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    .title-icons {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .title-icons img {
+      width: 46px;
+      height: 46px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.45));
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      min-height: 48px;
+      padding: 12px 28px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      color: #090d1f;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(251, 191, 36, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 28px rgba(251, 191, 36, 0.5);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      min-height: 48px;
+      padding: 12px 22px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      color: #e0f2fe;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.12s ease, transform 0.12s ease;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.18);
+    }
+
+    /* ================= HUD OVERLAY ================= */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+        max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .hud-top {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .top-bar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Stellar-Mass-Destiny Chart */
+    #destiny-chart {
+      pointer-events: auto;
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+      flex: 1 1 520px;
+      padding: 6px;
+      border-radius: 14px;
+      background: rgba(8, 15, 34, 0.86);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      backdrop-filter: blur(8px);
+      overflow-x: auto;
+    }
+
+    .chart-node {
+      flex: 1 1 0;
+      min-width: 96px;
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 8px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1.5px solid rgba(148, 163, 184, 0.22);
+      color: #cbd5e1;
+      font-family: 'Chakra Petch', sans-serif;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+    }
+
+    .chart-node.current-range {
+      border-color: var(--node-color);
+      background: rgba(30, 41, 59, 0.92);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--node-color) 35%, transparent);
+    }
+
+    .chart-node.locked .chart-icon {
+      filter: brightness(0.18) saturate(0.2);
+      opacity: 0.65;
+    }
+
+    .chart-node.unlocked .chart-icon {
+      filter: drop-shadow(0 0 6px var(--node-color));
+    }
+
+    .chart-icon-wrap {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chart-icon {
+      width: 32px;
+      height: 32px;
+      object-fit: contain;
+    }
+
+    .chart-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .chart-name {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+
+    .chart-node.unlocked .chart-name {
+      color: var(--node-color);
+    }
+
+    .chart-range {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: #94a3b8;
+      white-space: nowrap;
+    }
+
+    /* Top utility buttons */
+    .top-tools {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn {
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(12, 22, 46, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #cbd5e1;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tool-btn.active {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    .tool-btn.muted {
+      border-color: rgba(244, 63, 94, 0.5);
+      color: #fda4af;
+    }
+
+    /* Mission Objective Strip */
+    #mission-strip {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: rgba(9, 17, 38, 0.84);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      backdrop-filter: blur(6px);
+    }
+
+    .mission-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #mission-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fde68a;
+      letter-spacing: 0.03em;
+    }
+
+    #mission-quotas {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .quota-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--pill-color);
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .quota-pill.met {
+      background: color-mix(in srgb, var(--pill-color) 25%, #0f172a);
+      color: #ffffff;
+    }
+
+    .quota-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--pill-color);
+      box-shadow: 0 0 6px var(--pill-color);
+    }
+
+    .sandbox-note {
+      font-size: 13px;
+      color: #93c5fd;
+    }
+
+    .mission-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .budget-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 145px;
+    }
+
+    .budget-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+
+    #budget-text {
+      font-family: 'Space Mono', monospace;
+      color: #e0f2fe;
+    }
+
+    .pulse-error {
+      animation: errShake 0.35s ease;
+      color: #fda4af !important;
+    }
+
+    @keyframes errShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .budget-track {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.9);
+      overflow: hidden;
+    }
+
+    #budget-bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    #btn-retry-inline {
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #cbd5e1;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ================= BOTTOM CONTROL CONSOLE ================= */
+    #console-panel {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 10px 16px 12px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(10, 19, 42, 0.9), rgba(6, 12, 28, 0.95));
+      border: 1.5px solid rgba(56, 189, 248, 0.36);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+
+    .console-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .readout-group {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .readout-box {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .readout-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+
+    #mass-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+
+    #temp-readout, #regime-readout {
+      font-size: 14px;
+      font-weight: 700;
+      color: #7dd3fc;
+    }
+
+    .slider-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      flex: 0 0 auto;
+    }
+
+    .nudge-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 8px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #e0f2fe;
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nudge-btn:active {
+      transform: scale(0.95);
+    }
+
+    #mass-slider {
+      flex: 1;
+      height: 10px;
+      -webkit-appearance: none;
+      appearance: none;
+      border-radius: 999px;
+      background: linear-gradient(
+        90deg,
+        #7ef9ff 0%,
+        #38bdf8 6%,
+        #818cf8 45%,
+        #fbbf24 58%,
+        #fb923c 82%,
+        #f43f5e 100%
+      );
+      outline: none;
+      cursor: pointer;
+    }
+
+    #mass-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.85);
+      cursor: pointer;
+    }
+
+    #mass-slider::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.85);
+      cursor: pointer;
+    }
+
+    #btn-ignite {
+      min-height: 46px;
+      min-width: 156px;
+      padding: 10px 22px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      color: #070b1a;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(251, 191, 36, 0.4);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    #btn-ignite.over-budget {
+      background: linear-gradient(135deg, #be123c, #f43f5e);
+      color: #ffffff;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    #btn-ignite:disabled:not(.over-budget) {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    /* ================= TUTORIAL CARD ================= */
+    #tutorial-card {
+      position: fixed;
+      right: 18px;
+      bottom: 142px;
+      z-index: 25;
+      max-width: 340px;
+      width: calc(100vw - 36px);
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(9, 18, 42, 0.96);
+      border: 2px solid #fbbf24;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.68);
+      pointer-events: auto;
+    }
+
+    .tut-highlight {
+      box-shadow: 0 0 0 3px #fbbf24, 0 0 24px rgba(251, 191, 36, 0.5) !important;
+    }
+
+    #tut-step-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: #fde68a;
+      margin-bottom: 4px;
+    }
+
+    #tut-title {
+      margin: 0 0 6px;
+      font-size: 18px;
+      color: #ffffff;
+    }
+
+    #tut-body {
+      margin: 0 0 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .tut-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* ================= MODALS ================= */
+    #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(3, 6, 16, 0.78);
+      backdrop-filter: blur(5px);
+    }
+
+    .modal-box {
+      max-width: 600px;
+      width: 100%;
+      max-height: 92dvh;
+      overflow-y: auto;
+      padding: 18px 22px;
+      border-radius: 18px;
+      background: linear-gradient(165deg, rgba(12, 22, 48, 0.97), rgba(6, 11, 26, 0.98));
+      border: 1.5px solid var(--accent-color, #38bdf8);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .disc-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 8px;
+    }
+
+    #disc-icon {
+      width: 60px;
+      height: 60px;
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 12px var(--accent-color, #38bdf8));
+    }
+
+    #disc-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    #disc-title {
+      margin: 1px 0;
+      font-size: 22px;
+      color: #ffffff;
+    }
+
+    #disc-range {
+      font-family: 'Space Mono', monospace;
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    #disc-tagline {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    #disc-summary {
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: #e2e8f0;
+      margin: 0 0 8px;
+    }
+
+    .disc-section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      margin: 9px 0 4px;
+    }
+
+    #disc-steps {
+      margin: 0 0 8px;
+      padding-left: 18px;
+      font-size: 13px;
+      line-height: 1.38;
+      color: #cbd5e1;
+    }
+
+    #disc-steps li {
+      margin-bottom: 3px;
+    }
+
+    #disc-realworld {
+      margin: 0 0 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.1);
+      border-left: 3px solid #38bdf8;
+      font-size: 13px;
+      line-height: 1.38;
+      color: #e0f2fe;
+    }
+
+    .gloss-item {
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+
+    .gloss-item strong {
+      color: #fde68a;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .mm-stats-grid {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 14px 0;
+    }
+
+    .stat-box {
+      flex: 1 1 120px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      text-align: center;
+    }
+
+    .stat-box span {
+      display: block;
+      font-size: 11px;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+
+    .stat-box strong {
+      font-family: 'Space Mono', monospace;
+      font-size: 18px;
+      color: #ffffff;
+    }
+
+    /* ================= MOBILE / COMPACT RESPONSIVE ================= */
+    @media (max-width: 720px) {
+      #destiny-chart {
+        flex-basis: 100%;
+      }
+      .chart-node {
+        min-width: 82px;
+        padding: 4px 6px;
+      }
+      .chart-icon-wrap, .chart-icon {
+        width: 26px;
+        height: 26px;
+      }
+      .chart-name {
+        font-size: 11px;
+      }
+      .chart-range {
+        font-size: 9px;
+      }
+      #console-panel {
+        padding: 10px 12px;
+      }
+      #mass-value {
+        font-size: 19px;
+      }
+      #btn-ignite {
+        width: 100%;
+      }
+      #tutorial-card {
+        bottom: 205px;
+        left: 12px;
+        right: 12px;
+        max-width: none;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #hud-root {
+        padding: 6px 10px;
+      }
+      .hud-top {
+        gap: 4px;
+      }
+      .top-bar-row {
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+      #destiny-chart {
+        padding: 3px;
+        gap: 4px;
+      }
+      .chart-node {
+        min-width: 72px;
+        min-height: 34px;
+        padding: 2px 5px;
+        gap: 4px;
+      }
+      .chart-icon-wrap, .chart-icon {
+        width: 22px;
+        height: 22px;
+      }
+      .chart-name {
+        font-size: 10px;
+      }
+      .chart-range {
+        font-size: 8.5px;
+      }
+      .tool-btn {
+        min-height: 34px;
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+      #mission-strip {
+        padding: 4px 10px;
+      }
+      #mission-title {
+        font-size: 12px;
+      }
+      .quota-pill {
+        padding: 2px 7px;
+        font-size: 11px;
+      }
+      #console-panel {
+        padding: 6px 10px;
+        gap: 5px;
+      }
+      .readout-label {
+        display: none;
+      }
+      #mass-value {
+        font-size: 17px;
+      }
+      .nudge-btn {
+        min-height: 34px;
+        min-width: 38px;
+        font-size: 12px;
+      }
+      #btn-ignite {
+        min-height: 36px;
+        padding: 5px 14px;
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-eyebrow">Astrophysics Observatory Lab</div>
+      <h1>STELLAR FATE SCALE</h1>
+      <p class="title-desc">
+        Dial primordial stars from <strong>8 to 300 Solar Masses (M☉)</strong> on the cosmic balance fulcrum.
+        Chart White Dwarfs, Neutron Stars, Black Holes, and the elusive <strong>Pair-Instability Supernova</strong> that vaporizes a star completely—leaving <strong>ZERO remnant</strong> behind!
+      </p>
+      <div class="title-icons">
+        <img src="assets/sprites/remnant_white_dwarf.png" alt="White Dwarf">
+        <img src="assets/sprites/remnant_neutron_star.png" alt="Neutron Star">
+        <img src="assets/sprites/remnant_black_hole.png" alt="Core-Collapse Black Hole">
+        <img src="assets/sprites/remnant_pair_instability.png" alt="Pair-Instability Supernova">
+        <img src="assets/sprites/remnant_direct_collapse.png" alt="Direct-Collapse Black Hole">
+      </div>
+      <div class="title-actions">
+        <button id="btn-start-mission" class="btn-primary" disabled>START MISSIONS</button>
+        <button id="btn-start-sandbox" class="btn-secondary" disabled>FREE LAB</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAMEPLAY HUD -->
+  <div id="hud-root" class="hidden">
+    <div class="hud-top">
+      <div class="top-bar-row">
+        <div id="destiny-chart" aria-label="Stellar Mass Destiny Chart"></div>
+        <div class="top-tools">
+          <button id="btn-mode-mission" class="tool-btn active" type="button">MISSIONS</button>
+          <button id="btn-mode-sandbox" class="tool-btn" type="button">FREE LAB</button>
+          <button id="btn-guide" class="tool-btn" type="button">GUIDE</button>
+          <button id="btn-mute" class="tool-btn" type="button">SOUND: ON</button>
+        </div>
+      </div>
+
+      <div id="mission-strip">
+        <div class="mission-left">
+          <span id="mission-title">Mission 1: Calibration Baseline</span>
+          <div id="mission-quotas"></div>
+        </div>
+        <div class="mission-right">
+          <div class="budget-wrap">
+            <div class="budget-header">
+              <span>MASS BUDGET</span>
+              <span id="budget-text">30.0 / 30 M☉</span>
+            </div>
+            <div class="budget-track">
+              <div id="budget-bar-fill"></div>
+            </div>
+          </div>
+          <button id="btn-retry-inline" type="button">RESET</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM MASS DIAL CONSOLE -->
+    <div id="console-panel">
+      <div class="console-row">
+        <div class="readout-group">
+          <div class="readout-box">
+            <span class="readout-label">Initial Star Mass</span>
+            <span id="mass-value">12.0 M☉</span>
+          </div>
+          <div class="readout-box">
+            <span class="readout-label">Core Temp</span>
+            <span id="temp-readout">520 MK</span>
+          </div>
+          <div class="readout-box">
+            <span class="readout-label">Predicted Fate</span>
+            <span id="regime-readout">Uncharted Regime</span>
+          </div>
+        </div>
+        <button id="btn-ignite" type="button">IGNITE STAR</button>
+      </div>
+
+      <div class="slider-controls">
+        <button class="nudge-btn" type="button" data-mass-delta="-10">-10</button>
+        <button class="nudge-btn" type="button" data-mass-delta="-1">-1</button>
+        <input id="mass-slider" type="range" min="8" max="300" step="0.5" value="12" aria-label="Initial Stellar Mass in Solar Masses">
+        <button class="nudge-btn" type="button" data-mass-delta="1">+1</button>
+        <button class="nudge-btn" type="button" data-mass-delta="10">+10</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE ONBOARDING TUTORIAL CARD -->
+  <div id="tutorial-card" class="hidden">
+    <div id="tut-step-badge">STEP 1 OF 3</div>
+    <h3 id="tut-title">Welcome, Stellar Physicist!</h3>
+    <p id="tut-body"></p>
+    <div class="tut-actions">
+      <button id="btn-tut-skip" class="tool-btn" type="button">SKIP</button>
+      <button id="btn-tut-next" class="btn-primary" style="min-height:40px;padding:8px 18px;font-size:14px;" type="button">NEXT</button>
+    </div>
+  </div>
+
+  <!-- EDUCATIONAL DISCOVERY & MISSION MODALS -->
+  <div id="modal-backdrop" class="hidden">
+    <div id="discovery-modal" class="modal-box hidden">
+      <div class="disc-header">
+        <img id="disc-icon" src="assets/sprites/remnant_pair_instability.png" alt="Remnant Icon">
+        <div>
+          <div id="disc-badge">NEW STELLAR FATE DISCOVERED!</div>
+          <h2 id="disc-title">Pair-Instability Supernova</h2>
+          <div id="disc-range">140 – 250 M☉</div>
+        </div>
+      </div>
+      <div id="disc-tagline"></div>
+      <p id="disc-summary"></p>
+      <div class="disc-section-title">How It Works</div>
+      <ul id="disc-steps"></ul>
+      <div class="disc-section-title">Real-World Astrophysics</div>
+      <p id="disc-realworld"></p>
+      <div class="disc-section-title">Science Glossary</div>
+      <div id="disc-glossary"></div>
+      <div class="modal-footer">
+        <button id="btn-close-discovery" class="btn-primary" type="button">CONTINUE LAB</button>
+      </div>
+    </div>
+
+    <div id="mission-modal" class="modal-box hidden">
+      <h2 id="mm-title" style="margin:0 0 8px;font-size:26px;">MISSION COMPLETE!</h2>
+      <p id="mm-body" style="margin:0;font-size:15px;line-height:1.5;color:#cbd5e1;"></p>
+      <div id="mm-stats" class="mm-stats-grid"></div>
+      <div class="modal-footer">
+        <button id="btn-mission-retry" class="btn-secondary" type="button">RETRY</button>
+        <button id="btn-mission-sandbox" class="btn-secondary" type="button">FREE LAB</button>
+        <button id="btn-mission-next" class="btn-primary" type="button">NEXT MISSION</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

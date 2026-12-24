@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Dark Matter Bounds — PBH Candidate Audit</title>
+  <style>
+    @font-face {
+      font-family: "ChakraPetch";
+      src: url("assets/fonts/ChakraPetch-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "ChakraPetch";
+      src: url("assets/fonts/ChakraPetch-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "SpaceMono";
+      src: url("assets/fonts/SpaceMono-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #070b1c;
+      --panel-bg: rgba(11, 18, 43, 0.9);
+      --panel-border: rgba(122, 162, 247, 0.28);
+      --text-main: #eef4ff;
+      --text-muted: #9db4e6;
+      --coral: #ff5c8a;
+      --cyan: #22d3ee;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: "ChakraPetch", system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Main responsive workspace */
+    #app-shell {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    /* Top HUD Bar */
+    #top-bar {
+      height: 52px;
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 16px;
+      background: rgba(8, 13, 33, 0.94);
+      border-bottom: 1px solid var(--panel-border);
+      z-index: 20;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--emerald-bright);
+      box-shadow: 0 0 10px var(--emerald-bright);
+      flex: 0 0 auto;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    #step-pill {
+      font-family: "SpaceMono", monospace;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      color: #a5f3fc;
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+
+    .hud-btn {
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(18, 28, 62, 0.85);
+      color: var(--text-main);
+      font-family: "ChakraPetch", sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .hud-btn:hover {
+      background: rgba(30, 48, 102, 0.95);
+      border-color: var(--cyan);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Main Split Body */
+    #workspace-main {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+      position: relative;
+    }
+
+    #plot-stage {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+    }
+
+    #plot-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Right Control Sidebar */
+    #control-rail {
+      width: 316px;
+      flex: 0 0 316px;
+      background: var(--panel-bg);
+      border-left: 1px solid var(--panel-border);
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      overflow-y: auto;
+      z-index: 15;
+    }
+
+    .panel-card {
+      background: rgba(13, 21, 51, 0.86);
+      border: 1px solid rgba(122, 162, 247, 0.24);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+
+    .panel-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    #mission-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 3px;
+    }
+
+    #mission-instruction {
+      font-size: 12.5px;
+      line-height: 1.32;
+      color: #d8e5ff;
+      margin-bottom: 4px;
+    }
+
+    #mission-hint {
+      font-size: 11.5px;
+      line-height: 1.3;
+      color: #7dd3fc;
+    }
+
+    /* Constraint Toggle Cards */
+    .constraint-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .constraint-btn {
+      width: 100%;
+      min-height: 44px;
+      text-align: left;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 25, 58, 0.85);
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: "ChakraPetch", sans-serif;
+      transition: border-color 0.16s, background 0.16s, box-shadow 0.16s;
+    }
+
+    .constraint-btn[data-id="hawking"] { border-left: 4px solid var(--coral); }
+    .constraint-btn[data-id="microlensing"] { border-left: 4px solid var(--cyan); }
+    .constraint-btn[data-id="cmb"] { border-left: 4px solid var(--amber); }
+
+    .constraint-btn.recommended {
+      border-color: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4), 0 0 14px rgba(56, 189, 248, 0.25);
+    }
+
+    .constraint-btn.active[data-id="hawking"] {
+      background: rgba(255, 92, 138, 0.18);
+      border-color: var(--coral);
+    }
+    .constraint-btn.active[data-id="microlensing"] {
+      background: rgba(34, 211, 238, 0.16);
+      border-color: var(--cyan);
+    }
+    .constraint-btn.active[data-id="cmb"] {
+      background: rgba(245, 158, 11, 0.17);
+      border-color: var(--amber);
+    }
+
+    .constraint-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .constraint-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .constraint-range {
+      font-family: "SpaceMono", monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .constraint-state {
+      font-family: "SpaceMono", monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.75);
+      color: #94a3b8;
+      flex: 0 0 auto;
+    }
+
+    .constraint-btn.active .constraint-state {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+    }
+
+    /* Live Inspector */
+    .inspect-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+      margin-bottom: 6px;
+    }
+
+    .inspect-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .inspect-key {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+    }
+
+    .inspect-val {
+      font-family: "SpaceMono", monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .inspect-sub {
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.3;
+      margin-bottom: 4px;
+    }
+
+    #inspect-status {
+      display: inline-block;
+      font-family: "SpaceMono", monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+
+    #inspect-status[data-status="ruled"] {
+      background: rgba(244, 63, 94, 0.18);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.5);
+    }
+
+    #inspect-status[data-status="viable"] {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.65);
+    }
+
+    /* Feedback + Submit */
+    #feedback-banner {
+      font-size: 12px;
+      line-height: 1.35;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(30, 41, 82, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #e2e8f0;
+    }
+
+    #feedback-banner[data-tone="success"] {
+      background: rgba(6, 78, 59, 0.55);
+      border-color: rgba(52, 211, 153, 0.6);
+      color: #d1fae5;
+    }
+
+    #feedback-banner[data-tone="warn"] {
+      background: rgba(127, 29, 29, 0.45);
+      border-color: rgba(251, 113, 133, 0.55);
+      color: #ffe4e6;
+    }
+
+    #btn-submit-audit {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(30, 41, 75, 0.7);
+      color: #94a3b8;
+      font-family: "ChakraPetch", sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: not-allowed;
+      transition: all 0.18s;
+    }
+
+    #btn-submit-audit.ready {
+      cursor: pointer;
+      background: linear-gradient(135deg, #059669, #10b981);
+      border-color: #6ee7b7;
+      color: #032117;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.45);
+    }
+
+    #btn-submit-audit.ready:hover {
+      filter: brightness(1.08);
+    }
+
+    /* Title Overlay over Live Animated Plot */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(8, 14, 36, 0.62) 0%, rgba(5, 8, 22, 0.86) 100%);
+      backdrop-filter: blur(2px);
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: rgba(9, 15, 38, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 16px;
+      padding: 28px 26px;
+      text-align: center;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65), 0 0 32px rgba(34, 211, 238, 0.14);
+    }
+
+    .title-eyebrow {
+      display: inline-block;
+      font-family: "SpaceMono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--emerald-bright);
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .title-heading {
+      font-size: clamp(30px, 5vw, 44px);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      line-height: 1.08;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #e0f2fe 0%, #38bdf8 50%, #6ee7b7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-sub {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin-bottom: 22px;
+    }
+
+    .title-cta-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .primary-cta {
+      min-height: 48px;
+      padding: 12px 28px;
+      border-radius: 10px;
+      border: 1px solid #6ee7b7;
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #031e15;
+      font-family: "ChakraPetch", sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.42);
+      transition: transform 0.12s, filter 0.15s;
+    }
+
+    .primary-cta:hover {
+      filter: brightness(1.08);
+    }
+
+    .primary-cta:active {
+      transform: scale(0.97);
+    }
+
+    /* Modals (Tutorial, Concept Explanation, Glossary, Audit Report) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(4, 7, 20, 0.74);
+      backdrop-filter: blur(3px);
+    }
+
+    .modal-card {
+      max-width: 540px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: rgba(11, 18, 44, 0.97);
+      border: 1px solid rgba(122, 162, 247, 0.45);
+      border-radius: 14px;
+      padding: 22px 22px 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-tag {
+      font-family: "SpaceMono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 10px;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.55;
+      color: #dbeafe;
+      margin-bottom: 14px;
+    }
+
+    .modal-note {
+      font-size: 13px;
+      line-height: 1.45;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(30, 48, 96, 0.55);
+      border-left: 3px solid var(--cyan);
+      color: #bae6fd;
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Glossary List */
+    .glossary-modal-card {
+      max-width: 660px;
+    }
+
+    #glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .glossary-card {
+      background: rgba(15, 24, 56, 0.85);
+      border: 1px solid rgba(122, 162, 247, 0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .glossary-term {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .glossary-cat {
+      font-family: "SpaceMono", monospace;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.14);
+      color: #7dd3fc;
+    }
+
+    .glossary-def {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #dbeafe;
+      margin-bottom: 4px;
+    }
+
+    .glossary-fact {
+      font-size: 12px;
+      line-height: 1.4;
+      color: #6ee7b7;
+    }
+
+    /* Report Grid */
+    .report-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .report-stat {
+      background: rgba(15, 25, 60, 0.85);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 9px;
+      padding: 10px;
+    }
+
+    .report-stat-wide {
+      grid-column: 1 / -1;
+    }
+
+    .report-stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .report-stat-value {
+      font-family: "SpaceMono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #a7f3d0;
+    }
+
+    /* Narrow Editor Pane & Landscape Phone */
+    @media (max-width: 900px) {
+      #top-bar {
+        height: 46px;
+        padding: 0 10px;
+      }
+      .brand-title {
+        font-size: 14px;
+      }
+      #control-rail {
+        width: 248px;
+        flex: 0 0 248px;
+        padding: 8px;
+        gap: 7px;
+      }
+      .hud-btn {
+        min-height: 34px;
+        padding: 4px 9px;
+        font-size: 12px;
+      }
+    }
+
+    /* Portrait Phone Layout */
+    @media (max-width: 680px) and (orientation: portrait) {
+      #workspace-main {
+        flex-direction: column;
+      }
+      #plot-stage {
+        flex: 0 0 50%;
+      }
+      #control-rail {
+        width: 100%;
+        flex: 1 1 50%;
+        border-left: none;
+        border-top: 1px solid var(--panel-border);
+        padding: 10px;
+      }
+      .brand-title {
+        font-size: 13px;
+      }
+      #step-pill {
+        display: none;
+      }
+      .hud-btn {
+        min-height: 40px;
+        padding: 6px 10px;
+      }
+      .constraint-btn {
+        min-height: 46px;
+      }
+    }
+
+    /* Non-blocking floating tutorial card anchored inside #plot-stage */
+    #tutorial-modal {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      z-index: 30;
+      width: min(410px, calc(100% - 28px));
+      pointer-events: auto;
+    }
+
+    #tutorial-modal .modal-card {
+      padding: 14px 16px 12px;
+      background: rgba(9, 16, 40, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 18px rgba(34, 211, 238, 0.18);
+    }
+
+    #tutorial-modal .modal-title {
+      font-size: 17px;
+      margin-bottom: 6px;
+    }
+
+    #tutorial-modal .modal-body {
+      font-size: 13px;
+      line-height: 1.42;
+      margin-bottom: 10px;
+    }
+
+    #tutorial-modal .primary-cta,
+    #tutorial-modal .hud-btn {
+      min-height: 36px;
+      padding: 6px 14px;
+      font-size: 13px;
+    }
+
+    /* Compact Landscape Phone (e.g. 844x390) */
+    @media (max-height: 440px) and (orientation: landscape) {
+      #top-bar {
+        height: 40px;
+        padding: 0 10px;
+      }
+      #control-rail {
+        width: 248px;
+        flex: 0 0 248px;
+        padding: 5px 8px;
+        gap: 5px;
+        overflow-y: auto;
+      }
+      .panel-card {
+        padding: 5px 8px;
+      }
+      .panel-label {
+        margin-bottom: 2px;
+        font-size: 9px;
+      }
+      #mission-title {
+        font-size: 12px;
+        margin-bottom: 2px;
+      }
+      #mission-instruction {
+        font-size: 11px;
+        line-height: 1.25;
+        margin-bottom: 0;
+      }
+      #mission-hint,
+      #inspector-card,
+      #feedback-banner {
+        display: none;
+      }
+      .constraint-list {
+        gap: 4px;
+      }
+      .constraint-btn {
+        min-height: 36px;
+        padding: 4px 8px;
+      }
+      .constraint-name {
+        font-size: 11.5px;
+      }
+      .constraint-range {
+        font-size: 10px;
+      }
+      #btn-submit-audit {
+        min-height: 36px;
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+      #tutorial-modal {
+        left: 10px;
+        bottom: 10px;
+        width: min(340px, calc(100% - 20px));
+      }
+      #tutorial-modal .modal-card {
+        padding: 10px 12px;
+      }
+      #tutorial-modal .modal-title {
+        font-size: 14px;
+      }
+      #tutorial-modal .modal-body {
+        font-size: 11.5px;
+        margin-bottom: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <!-- Top HUD Bar (hidden on Title Screen) -->
+    <header id="hud-root" class="hidden">
+      <div id="top-bar">
+        <div class="brand-group">
+          <span class="brand-dot"></span>
+          <span class="brand-title">Dark Matter Bounds</span>
+          <span id="step-pill">Audit Step 1 / 4</span>
+        </div>
+        <div class="top-actions">
+          <button id="btn-glossary" class="hud-btn" type="button">Glossary</button>
+          <button id="btn-tutorial" class="hud-btn" type="button">Tutorial</button>
+          <button id="btn-mute" class="hud-btn" type="button">Audio: On</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace -->
+    <main id="workspace-main">
+      <section id="plot-stage" aria-label="Primordial Black Hole Exclusion Plot">
+        <canvas id="plot-canvas"></canvas>
+
+        <!-- Non-blocking Interactive Introductory Tutorial Card -->
+        <div id="tutorial-modal" class="hidden" role="region" aria-label="Interactive Tutorial">
+          <div class="modal-card">
+            <div id="tutorial-badge" class="modal-tag">STEP 1 OF 3 • BRIEFING</div>
+            <h2 id="tutorial-title" class="modal-title">Welcome, Dark-Matter Theorist!</h2>
+            <p id="tutorial-body" class="modal-body"></p>
+            <div class="modal-actions">
+              <button id="btn-tutorial-skip" class="hud-btn" type="button">Skip</button>
+              <button id="btn-tutorial-next" class="primary-cta" type="button">Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside id="control-rail" class="hidden" aria-label="Observatory Audit Controls">
+        <div class="panel-card">
+          <div class="panel-label">Current Audit Mission</div>
+          <div id="mission-title">Rule Out Evaporating Black Holes</div>
+          <div id="mission-instruction">Enable the Hawking Radiation overlay to shade out tiny black holes (&lt; 10<sup>17</sup> g).</div>
+          <div id="mission-hint">Click the coral Hawking Radiation card below.</div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-label">Observational Constraint Curves</div>
+          <div class="constraint-list">
+            <button id="btn-constraint-hawking" class="constraint-btn" data-id="hawking" type="button" aria-pressed="false">
+              <div class="constraint-meta">
+                <span class="constraint-name">Hawking Radiation</span>
+                <span class="constraint-range">Gamma-Rays • &lt; 10<sup>17</sup> g</span>
+              </div>
+              <span class="constraint-state">OFF</span>
+            </button>
+
+            <button id="btn-constraint-microlensing" class="constraint-btn" data-id="microlensing" type="button" aria-pressed="false">
+              <div class="constraint-meta">
+                <span class="constraint-name">Microlensing Surveys</span>
+                <span class="constraint-range">HSC / OGLE • 10<sup>23</sup>–10<sup>34</sup> g</span>
+              </div>
+              <span class="constraint-state">OFF</span>
+            </button>
+
+            <button id="btn-constraint-cmb" class="constraint-btn" data-id="cmb" type="button" aria-pressed="false">
+              <div class="constraint-meta">
+                <span class="constraint-name">CMB Distortions</span>
+                <span class="constraint-range">Planck • &gt; 10<sup>34</sup> g</span>
+              </div>
+              <span class="constraint-state">OFF</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="inspector-card" class="panel-card">
+          <div class="panel-label">Crosshair Inspector</div>
+          <div class="inspect-grid">
+            <div class="inspect-cell">
+              <span class="inspect-key">PBH Mass</span>
+              <span id="inspect-mass" class="inspect-val">10<sup>20</sup> g</span>
+            </div>
+            <div class="inspect-cell">
+              <span class="inspect-key">Dark Matter f_PBH</span>
+              <span id="inspect-fraction" class="inspect-val">71%</span>
+            </div>
+          </div>
+          <div id="inspect-compare" class="inspect-sub">Large Asteroid (like Vesta / Ceres)</div>
+          <div class="inspect-sub">Horizon: <strong id="inspect-size">Size of a single atom</strong></div>
+          <span id="inspect-status" data-status="open">UNSHADED / OPEN</span>
+        </div>
+
+        <div id="feedback-banner" data-tone="neutral">
+          Overlay telescope limits to audit viable PBH masses.
+        </div>
+
+        <button id="btn-submit-audit" type="button" disabled>Submit Audit Report</button>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" role="dialog" aria-modal="true" aria-label="Dark Matter Bounds Title Screen">
+    <div class="title-card">
+      <div class="title-eyebrow">K–12 Astrophysics Simulation</div>
+      <h1 class="title-heading">DARK MATTER BOUNDS</h1>
+      <p class="title-sub">
+        Step into the role of a dark-matter theorist. Overlay real telescope limits—from Hawking gamma rays to gravitational microlensing and Planck CMB maps—to discover which Primordial Black Hole masses can still explain 100% of Dark Matter.
+      </p>
+      <div class="title-cta-row">
+        <button id="btn-start-audit" class="primary-cta" type="button">Start Audit</button>
+        <button id="btn-title-mute" class="hud-btn" type="button">Audio: On</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto-Triggered Concept Explanation Dialogue -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Concept Explanation">
+    <div class="modal-card">
+      <div id="concept-tag" class="modal-tag">OBSERVATIONAL LIMIT</div>
+      <h2 id="concept-title" class="modal-title">Constraint Activated</h2>
+      <p id="concept-body" class="modal-body"></p>
+      <div id="concept-realworld" class="modal-note"></div>
+      <div class="modal-actions">
+        <button id="btn-concept-close" class="primary-cta" type="button">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- K-12 Plain-Language Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="K-12 Astronomy Glossary">
+    <div class="modal-card glossary-modal-card">
+      <div class="modal-tag">K–12 REFERENCE GUIDE</div>
+      <h2 class="modal-title">Dark-Matter Theorist Glossary</h2>
+      <div id="glossary-list"></div>
+      <div class="modal-actions">
+        <button id="btn-close-glossary" class="primary-cta" type="button">Close Glossary</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Theorist Audit Completion Report Modal -->
+  <div id="report-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Theorist Audit Report">
+    <div class="modal-card">
+      <div class="modal-tag" style="color: #34d399;">AUDIT COMPLETE • CANDIDATE VERIFIED</div>
+      <h2 class="modal-title">Theorist Audit Report</h2>
+      <p class="modal-body">
+        Excellent work! By overlaying Hawking gamma-ray limits, Subaru HSC / OGLE microlensing surveys, and Planck CMB bounds, you isolated the narrow <strong>Asteroid-Mass Window (10¹⁷ – 10²³ g)</strong> where Primordial Black Holes remain a viable 100% Dark Matter candidate today!
+      </p>
+      <div class="report-grid">
+        <div class="report-stat">
+          <div class="report-stat-label">Submitted Candidate</div>
+          <div id="report-mass" class="report-stat-value">10²⁰ g (100% DM)</div>
+        </div>
+        <div class="report-stat">
+          <div class="report-stat-label">Audit Accuracy</div>
+          <div id="report-accuracy" class="report-stat-value">100%</div>
+        </div>
+        <div class="report-stat report-stat-wide">
+          <div class="report-stat-label">Relatable Scale &amp; Event Horizon</div>
+          <div id="report-compare" class="report-stat-value">Large Asteroid — Size of a single atom</div>
+        </div>
+        <div class="report-stat report-stat-wide">
+          <div class="report-stat-label">Theorist Certification</div>
+          <div id="report-rank" class="report-stat-value">Lead Dark-Matter Theorist</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-report-explore" class="hud-btn" type="button">Free Explore Plot</button>
+        <button id="btn-report-restart" class="primary-cta" type="button">New Audit</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,1145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Iron Core Countdown — Supernova Simulator</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(8, 13, 28, 0.86);
+      --bg-panel-solid: #0a1024;
+      --border-glow: rgba(94, 234, 212, 0.34);
+      --border-subtle: rgba(148, 163, 184, 0.24);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-cyan: #22d3ee;
+      --accent-gold: #fbbf24;
+      --accent-rose: #fb7185;
+      --accent-violet: #a78bfa;
+      --accent-green: #34d399;
+      --font-ui: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Space Mono', ui-monospace, monospace;
+      --safe-top: max(12px, env(safe-area-inset-top));
+      --safe-bottom: max(12px, env(safe-area-inset-bottom));
+      --safe-left: max(12px, env(safe-area-inset-left));
+      --safe-right: max(12px, env(safe-area-inset-right));
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #040712;
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Fullscreen HUD Overlay */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Glass Panel */
+    .glass-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      border-radius: 12px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Top HUD */
+    #hud-header-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding-left: 52px; /* Leave clear space for host top-left Play button */
+    }
+
+    .hud-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .shell-card {
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .shell-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 18px;
+      color: #030712;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.6);
+      flex-shrink: 0;
+    }
+
+    .shell-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .shell-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #fff;
+    }
+
+    .shell-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .timer-card {
+      padding: 8px 16px;
+      text-align: center;
+      min-width: 142px;
+    }
+
+    .timer-label {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .timer-value {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      text-shadow: 0 0 12px rgba(251, 191, 36, 0.45);
+      line-height: 1.15;
+    }
+
+    .timer-value.urgent {
+      color: var(--accent-rose);
+      text-shadow: 0 0 18px rgba(251, 113, 133, 0.85);
+      animation: pulseUrgent 0.45s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulseUrgent {
+      from { transform: scale(1); }
+      to { transform: scale(1.07); }
+    }
+
+    .stats-card {
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .stability-bar-wrap {
+      width: 84px;
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .stability-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #34d399, #22d3ee);
+      transition: width 0.12s linear, background 0.2s ease;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--accent-cyan);
+      background: rgba(20, 34, 66, 0.94);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.active {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    /* Info Tooltip Badge */
+    .info-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(34, 211, 238, 0.18);
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      color: var(--accent-cyan);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: help;
+      flex-shrink: 0;
+    }
+
+    /* Onion Shell Crisis Timeline Strip */
+    #timeline-strip {
+      align-self: center;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      margin-top: 6px;
+    }
+
+    .tl-node {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 7px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.65);
+      transition: all 0.2s ease;
+    }
+
+    .tl-node.done {
+      color: #cbd5e1;
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(16, 185, 129, 0.16);
+    }
+
+    .tl-node.active {
+      color: #030712;
+      background: var(--accent-cyan);
+      border-color: #fff;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.7);
+      transform: scale(1.06);
+    }
+
+    .tl-node.iron-active {
+      color: #fff;
+      background: #dc2626;
+      border-color: #fecaca;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.85);
+    }
+
+    .tl-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* Mid-screen Action Banner (Non-blocking alerts) */
+    #event-banner {
+      align-self: center;
+      padding: 7px 16px;
+      border-radius: 99px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #fff;
+      background: rgba(220, 38, 38, 0.85);
+      border: 1px solid rgba(254, 202, 202, 0.7);
+      box-shadow: 0 4px 20px rgba(220, 38, 38, 0.45);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #event-banner.info {
+      background: rgba(14, 116, 144, 0.9);
+      border-color: rgba(165, 243, 252, 0.75);
+      box-shadow: 0 4px 20px rgba(34, 211, 238, 0.4);
+    }
+
+    /* Bottom Control Console */
+    #hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .console-wrap {
+      width: min(740px, 100%);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Equilibrium Meter */
+    .eq-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .eq-label-side {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .eq-label-side.grav { color: var(--accent-violet); }
+    .eq-label-side.heat { color: var(--accent-gold); }
+
+    .eq-track {
+      position: relative;
+      flex: 1;
+      height: 18px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, rgba(139, 92, 246, 0.55) 0%, rgba(15, 23, 42, 0.85) 28%, rgba(16, 185, 129, 0.35) 50%, rgba(15, 23, 42, 0.85) 72%, rgba(249, 115, 22, 0.65) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      overflow: hidden;
+    }
+
+    .eq-sweet-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 34%;
+      width: 32%;
+      background: rgba(52, 211, 153, 0.24);
+      border-left: 2px solid rgba(52, 211, 153, 0.85);
+      border-right: 2px solid rgba(52, 211, 153, 0.85);
+    }
+
+    .eq-needle {
+      position: absolute;
+      top: -1px;
+      bottom: -1px;
+      width: 10px;
+      margin-left: -5px;
+      left: 50%;
+      border-radius: 4px;
+      background: #fff;
+      box-shadow: 0 0 12px #fff, 0 0 20px var(--accent-cyan);
+      transition: left 0.05s linear;
+    }
+
+    .eq-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      gap: 8px;
+    }
+
+    .eq-status-pill {
+      font-weight: 700;
+      color: var(--accent-green);
+      letter-spacing: 0.04em;
+    }
+
+    .eq-status-pill.warn { color: var(--accent-rose); }
+
+    /* Action Buttons Row */
+    .controls-row {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+
+    .ctrl-btn {
+      flex: 1;
+      min-height: 48px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+      transition: transform 0.08s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .ctrl-btn:active, .ctrl-btn.pressed {
+      transform: scale(0.96);
+    }
+
+    .ctrl-btn .key-hint {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.78;
+      margin-top: 2px;
+    }
+
+    .ctrl-btn.vent {
+      border-color: rgba(167, 139, 250, 0.65);
+      background: linear-gradient(180deg, rgba(76, 29, 149, 0.65), rgba(30, 27, 75, 0.92));
+    }
+    .ctrl-btn.vent:hover, .ctrl-btn.vent.pressed {
+      border-color: #c4b5fd;
+      box-shadow: 0 0 18px rgba(167, 139, 250, 0.45);
+    }
+
+    .ctrl-btn.boost {
+      border-color: rgba(251, 191, 36, 0.7);
+      background: linear-gradient(180deg, rgba(180, 83, 9, 0.68), rgba(69, 26, 3, 0.92));
+    }
+    .ctrl-btn.boost:hover, .ctrl-btn.boost.pressed {
+      border-color: #fde68a;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.48);
+    }
+
+    .ctrl-btn.ignite {
+      border-color: rgba(34, 211, 238, 0.75);
+      background: linear-gradient(180deg, rgba(8, 145, 178, 0.75), rgba(12, 74, 110, 0.95));
+    }
+    .ctrl-btn.ignite.ready {
+      border-color: #a5f3fc;
+      background: linear-gradient(180deg, #06b6d4, #0369a1);
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.8);
+      animation: pulseReady 0.8s ease-in-out infinite alternate;
+    }
+    .ctrl-btn.ignite:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .ctrl-btn.supernova-cta {
+      border-color: #fde047;
+      background: linear-gradient(180deg, #dc2626, #991b1b);
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.85);
+      font-size: 17px;
+      min-height: 56px;
+      animation: pulseReady 0.55s ease-in-out infinite alternate;
+    }
+
+    .ctrl-btn.gravity-rev {
+      border-color: #c084fc;
+      background: linear-gradient(180deg, #7c3aed, #4c1d95);
+      box-shadow: 0 0 22px rgba(168, 85, 247, 0.75);
+      font-size: 16px;
+      min-height: 54px;
+    }
+
+    @keyframes pulseReady {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+
+    /* Fullscreen Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(3, 6, 18, 0.68);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      pointer-events: auto;
+    }
+
+    /* Title Overlay — sits over live animated star */
+    #title-overlay {
+      background: radial-gradient(circle at center, rgba(4, 7, 18, 0.12) 0%, rgba(4, 7, 18, 0.72) 82%);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+    }
+
+    .title-card {
+      width: min(520px, 94vw);
+      padding: 26px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 13px;
+      background: rgba(8, 13, 28, 0.74);
+      border-color: rgba(251, 191, 36, 0.52);
+    }
+
+    .title-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      padding: 4px 12px;
+      border-radius: 99px;
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.38);
+    }
+
+    .game-title {
+      margin: 0;
+      font-size: clamp(32px, 6vw, 48px);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #ffffff 0%, #fde68a 55%, #fb923c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 14px rgba(251, 146, 60, 0.45));
+    }
+
+    .title-desc {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      max-width: 440px;
+    }
+
+    .title-record {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--accent-gold);
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      padding: 5px 12px;
+      border-radius: 8px;
+    }
+
+    .primary-btn {
+      min-width: 220px;
+      min-height: 50px;
+      padding: 12px 26px;
+      border-radius: 12px;
+      border: 2px solid #fde68a;
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      color: #fff;
+      font-family: var(--font-ui);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(245, 158, 11, 0.5);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover, .primary-btn:focus-visible {
+      filter: brightness(1.12);
+      outline: none;
+    }
+    .primary-btn:active {
+      transform: scale(0.96);
+    }
+
+    .secondary-btn {
+      min-height: 44px;
+      padding: 8px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      font-family: var(--font-ui);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .secondary-btn:hover {
+      border-color: var(--accent-cyan);
+      color: #fff;
+    }
+
+    /* Educational Mentor Modal (Tutorial & Concept Notes) */
+    .mentor-card {
+      width: min(560px, 94vw);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      border-color: rgba(34, 211, 238, 0.55);
+    }
+
+    .mentor-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .mentor-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 2px solid var(--accent-cyan);
+      background: radial-gradient(circle at 50% 35%, #1e3a5f, #090d1c);
+      object-fit: cover;
+      object-position: top center;
+      flex-shrink: 0;
+    }
+
+    .mentor-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+    }
+
+    .mentor-title {
+      margin: 2px 0 0;
+      font-size: 21px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.2;
+    }
+
+    .mentor-body {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    .mentor-fact {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(34, 211, 238, 0.1);
+      border-left: 3px solid var(--accent-cyan);
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #bae6fd;
+    }
+
+    .mentor-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .step-dots {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .step-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.35);
+    }
+    .step-dot.active {
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px var(--accent-cyan);
+    }
+
+    /* Supernova Summary Modal */
+    .summary-card {
+      width: min(580px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      border-color: rgba(251, 191, 36, 0.6);
+    }
+
+    .summary-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .grade-badge {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 34px;
+      font-weight: 700;
+      color: #030712;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      box-shadow: 0 0 24px rgba(251, 191, 36, 0.65);
+      flex-shrink: 0;
+    }
+
+    .grade-badge.fail {
+      background: linear-gradient(135deg, #fb7185, #dc2626);
+      color: #fff;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.65);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .summary-metric {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .summary-metric .m-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .summary-metric .m-val {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      margin-top: 2px;
+    }
+
+    .elements-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .elem-chip {
+      padding: 5px 10px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+    }
+
+    /* Floating Tooltip Popover */
+    #tooltip-popover {
+      position: fixed;
+      z-index: 60;
+      max-width: min(300px, 86vw);
+      padding: 10px 13px;
+      border-radius: 10px;
+      background: #0b132b;
+      border: 1px solid var(--accent-cyan);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.72);
+      pointer-events: none;
+    }
+
+    #tooltip-popover .tt-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 3px;
+    }
+
+    #tooltip-popover .tt-body {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #e2e8f0;
+    }
+
+    /* Responsive adjustments for narrow / portrait / landscape phones */
+    @media (max-width: 720px) {
+      #hud-top {
+        padding-left: 46px;
+        gap: 6px;
+      }
+      .shell-card {
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      .shell-badge {
+        width: 34px;
+        height: 34px;
+        font-size: 15px;
+      }
+      .shell-title { font-size: 14px; }
+      .timer-card {
+        padding: 6px 10px;
+        min-width: 108px;
+      }
+      .timer-value { font-size: 19px; }
+      .stats-card {
+        padding: 6px 10px;
+        gap: 10px;
+      }
+      .stability-bar-wrap { width: 64px; }
+      #timeline-strip {
+        gap: 3px;
+        padding: 4px 6px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .tl-node {
+        font-size: 11px;
+        padding: 2px 6px;
+      }
+      .console-wrap {
+        padding: 8px 10px;
+        gap: 8px;
+      }
+      .ctrl-btn {
+        font-size: 13px;
+        padding: 6px 8px;
+      }
+      .ctrl-btn .key-hint { display: none; }
+      .summary-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-height: 460px) {
+      /* Compact landscape phone layout */
+      #timeline-strip { display: none; }
+      .console-wrap {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .eq-meta-row { display: none; }
+      .ctrl-btn { min-height: 44px; padding: 4px 8px; }
+      .title-card { padding: 16px 18px; gap: 8px; }
+      .title-desc { font-size: 13px; }
+      .mentor-card { padding: 14px 16px; gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Crisp Observatory HUD & Educational Overlay -->
+  <div id="ui-layer">
+    <!-- Top HUD -->
+    <div id="hud-header-group" class="hidden">
+      <div id="hud-top">
+        <div class="hud-cluster">
+          <div class="glass-panel shell-card interactive" data-tooltip="fusion">
+            <div id="shell-badge" class="shell-badge">H</div>
+            <div class="shell-meta">
+              <div id="shell-title" class="shell-title">Hydrogen Shell</div>
+              <div class="shell-sub">
+                <span id="shell-timescale">~7 Million Years</span>
+                <span class="info-dot" data-tooltip="fusion">?</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-panel timer-card">
+            <div id="timer-label" class="timer-label">SHELL COUNTDOWN</div>
+            <div id="timer-value" class="timer-value">14.0s</div>
+          </div>
+        </div>
+
+        <div class="hud-cluster">
+          <div class="glass-panel stats-card interactive">
+            <div class="stat-item" data-tooltip="stability">
+              <div class="stat-label">STABILITY <span class="info-dot" data-tooltip="stability">?</span></div>
+              <div class="stability-bar-wrap">
+                <div id="stability-fill" class="stability-bar-fill"></div>
+              </div>
+            </div>
+            <div class="stat-item" data-tooltip="yield">
+              <div class="stat-label">YIELD <span class="info-dot" data-tooltip="yield">?</span></div>
+              <div id="score-val" class="stat-val">0</div>
+            </div>
+          </div>
+
+          <button id="btn-notes" class="icon-btn interactive active" title="Toggle Auto Field Notes" aria-label="Toggle Auto Field Notes">NOTES: ON</button>
+          <button id="btn-mute" class="icon-btn interactive" title="Mute / Unmute Audio" aria-label="Toggle Audio">SFX</button>
+        </div>
+      </div>
+
+      <!-- Concentric Onion-Shell Timeline -->
+      <div id="timeline-strip" class="glass-panel interactive"></div>
+    </div>
+
+    <!-- Center Event Banner (Non-blocking warnings & prompts) -->
+    <div id="event-banner" class="hidden">SOLAR FLARE SURGE!</div>
+
+    <!-- Bottom Control Console -->
+    <div id="hud-bottom" class="hidden">
+      <div class="glass-panel console-wrap interactive">
+        <!-- Equilibrium Gauge (Shown during Fusion Shells) -->
+        <div id="eq-panel">
+          <div class="eq-row">
+            <div class="eq-label-side grav" data-tooltip="gravity">
+              ◀ GRAVITY <span class="info-dot" data-tooltip="gravity">?</span>
+            </div>
+            <div class="eq-track">
+              <div id="eq-sweet-zone" class="eq-sweet-zone"></div>
+              <div id="eq-needle" class="eq-needle"></div>
+            </div>
+            <div class="eq-label-side heat" data-tooltip="thermal_pressure">
+              HEAT ▶ <span class="info-dot" data-tooltip="thermal_pressure">?</span>
+            </div>
+          </div>
+          <div class="eq-meta-row">
+            <span id="core-temp-text">Core Temp: 40 Million K</span>
+            <span id="eq-status-pill" class="eq-status-pill">BALANCED EQUILIBRIUM</span>
+            <span id="shell-progress-text">Fusion: 0%</span>
+          </div>
+        </div>
+
+        <!-- Fusion Phase Buttons -->
+        <div id="fusion-controls" class="controls-row">
+          <button id="btn-vent" class="ctrl-btn vent" type="button">
+            <span>VENT HEAT</span>
+            <span class="key-hint">HOLD [S / ↓]</span>
+          </button>
+          <button id="btn-boost" class="ctrl-btn boost" type="button">
+            <span>BOOST FUSION</span>
+            <span class="key-hint">HOLD [W / ↑]</span>
+          </button>
+          <button id="btn-ignite" class="ctrl-btn ignite" type="button" disabled>
+            <span id="ignite-label">SYNCING...</span>
+            <span class="key-hint">[SPACE]</span>
+          </button>
+        </div>
+
+        <!-- Iron Collapse / Supernova Finale Controls -->
+        <div id="collapse-controls" class="controls-row hidden">
+          <button id="btn-supernova-action" class="ctrl-btn supernova-cta" type="button">
+            <span id="supernova-action-label">BOUNCE OFF NEUTRON CORE!</span>
+            <span id="supernova-action-hint" class="key-hint">TAP OR PRESS [SPACE] IN THE GOLD RING</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay (Over Live Animated Onion-Shell Star) -->
+  <div id="title-overlay" class="modal-backdrop">
+    <div class="glass-panel title-card">
+      <div class="title-kicker">ASTROPHYSICS OBSERVATORY SIMULATOR</div>
+      <h1 class="game-title">IRON CORE COUNTDOWN</h1>
+      <p class="title-desc">
+        Step into the observatory and guide a massive 20-solar-mass star through its final concentric fusion shells — from millions of years of Hydrogen to a 0.2-second Iron Core Supernova!
+      </p>
+      <div id="title-best-record" class="title-record hidden">BEST YIELD: 0 FOE</div>
+      <button id="btn-start-mission" class="primary-btn" type="button">LAUNCH SIMULATION</button>
+      <button id="btn-start-quick" class="secondary-btn" type="button">Skip Tutorial &amp; Play</button>
+    </div>
+  </div>
+
+  <!-- Interactive Tutorial & Concept Explanation Modal -->
+  <div id="mentor-modal" class="modal-backdrop hidden">
+    <div class="glass-panel mentor-card">
+      <div class="mentor-header">
+        <img class="mentor-avatar" src="assets/sprites/astrophysicist_portrait.png" alt="Dr. Nova, Astrophysicist Mentor">
+        <div>
+          <div id="mentor-tag" class="mentor-tag">DR. NOVA • BRIEFING</div>
+          <h2 id="mentor-title" class="mentor-title">Welcome to the Core!</h2>
+        </div>
+      </div>
+      <p id="mentor-body" class="mentor-body"></p>
+      <div id="mentor-fact" class="mentor-fact"></div>
+      <div class="mentor-actions">
+        <div id="mentor-dots" class="step-dots"></div>
+        <div style="display:flex; gap:8px;">
+          <button id="btn-mentor-skip" class="secondary-btn" type="button">Skip</button>
+          <button id="btn-mentor-next" class="primary-btn" style="min-width:140px; min-height:44px; font-size:15px; padding:8px 18px;" type="button">Continue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supernova Summary / Debrief Modal -->
+  <div id="summary-modal" class="modal-backdrop hidden">
+    <div class="glass-panel summary-card">
+      <div class="summary-top">
+        <div>
+          <div id="summary-kicker" class="mentor-tag">SUPERNOVA OBSERVATION COMPLETE</div>
+          <h2 id="summary-title" class="mentor-title" style="font-size:26px;">BRILLIANT CORE-COLLAPSE SUPERNOVA!</h2>
+        </div>
+        <div id="summary-grade" class="grade-badge">S</div>
+      </div>
+
+      <p id="summary-message" class="mentor-body"></p>
+
+      <div class="summary-grid">
+        <div class="summary-metric">
+          <div class="m-label">Supernova Yield</div>
+          <div id="sum-yield" class="m-val">1.85 Foe</div>
+        </div>
+        <div class="summary-metric">
+          <div class="m-label">Neutron Core Bounce</div>
+          <div id="sum-bounce" class="m-val">PERFECT</div>
+        </div>
+        <div class="summary-metric">
+          <div class="m-label">Particles Reclaimed</div>
+          <div id="sum-reclaimed" class="m-val">0</div>
+        </div>
+        <div class="summary-metric">
+          <div class="m-label">Total Score</div>
+          <div id="sum-score" class="m-val">0</div>
+        </div>
+      </div>
+
+      <div id="summary-elements-wrap">
+        <div class="stat-label" style="margin-bottom:6px;">HEAVY ELEMENTS FORGED &amp; SEEDED INTO SPACE</div>
+        <div id="summary-elements" class="elements-row"></div>
+      </div>
+
+      <div id="summary-fact" class="mentor-fact"></div>
+
+      <div style="display:flex; justify-content:center; gap:10px; margin-top:4px;">
+        <button id="btn-replay" class="primary-btn" type="button">RUN NEW SIMULATION</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Tooltip Popover -->
+  <div id="tooltip-popover" class="hidden" role="tooltip">
+    <div id="tt-title" class="tt-title"></div>
+    <div id="tt-body" class="tt-body"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

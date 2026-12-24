@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Tidal Tear Observatory</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="sim-canvas" aria-label="Tidal Disruption Event Orbital Simulation"></canvas>
+
+    <!-- Title Overlay over live animated TDE world -->
+    <div id="title-overlay" class="overlay-screen" role="dialog" aria-label="Tidal Tear Observatory Title Screen">
+      <div class="title-card">
+        <div class="title-badge">TRANSIENT-SKY ASTRONOMY SIMULATOR</div>
+        <h1 class="game-title">TIDAL TEAR<br><span>OBSERVATORY</span></h1>
+        <p class="title-subtitle">
+          Launch stars past invisible dormant supermassive black holes. Watch gravity shred them into glowing golden ribbons and decode their <strong>t<sup>−5/3</sup></strong> X-ray flares to weigh the unseen giants.
+        </p>
+        <div class="title-actions">
+          <button id="btn-start" class="btn-primary btn-start-cta" type="button">
+            ENTER OBSERVATORY
+          </button>
+        </div>
+        <div class="title-hint" id="title-controls-hint">
+          Drag orbit or use sliders to aim • Match the light curve to weigh each black hole
+        </div>
+      </div>
+    </div>
+
+    <!-- Main HUD Overlay -->
+    <div id="hud" class="hud-layer hidden">
+      <!-- Top Bar -->
+      <header class="hud-top-bar">
+        <div class="hud-top-left">
+          <button id="btn-case-cycle" class="hud-pill case-pill" type="button" title="Switch Observatory Case">
+            <span class="pill-tag" id="hud-case-num">CASE 1/4</span>
+            <span class="pill-title" id="hud-case-name">The Quiet Core</span>
+            <span class="pill-chevron">▾</span>
+          </button>
+          <div class="hud-pill status-pill" id="hud-score-pill">
+            <span class="pill-tag">WEIGHED</span>
+            <span class="pill-value" id="hud-solved-count">0 / 4</span>
+          </div>
+        </div>
+        <div class="hud-top-right">
+          <button id="btn-glossary" class="hud-icon-btn" type="button" aria-label="Open Field Guide">
+            <span class="btn-icon">★</span>
+            <span class="btn-label">Field Guide</span>
+          </button>
+          <button id="btn-mute" class="hud-icon-btn" type="button" aria-label="Toggle Audio">
+            <span class="btn-icon" id="mute-icon">♫</span>
+            <span class="btn-label" id="mute-label">Sound On</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Case Dropdown Menu -->
+      <div id="case-menu" class="case-menu hidden" role="menu"></div>
+
+      <!-- Interactive Tutorial Banner -->
+      <aside id="tutorial-banner" class="tutorial-banner hidden" role="status">
+        <div class="tutorial-header">
+          <span class="tutorial-step-badge" id="tutorial-step-badge">GUIDE 1/4</span>
+          <button id="btn-tutorial-skip" class="tutorial-skip-btn" type="button">Skip Guide</button>
+        </div>
+        <p class="tutorial-text" id="tutorial-text"></p>
+      </aside>
+
+      <!-- Live Event Status Toast (non-blocking) -->
+      <div id="event-toast" class="event-toast hidden" role="status"></div>
+
+      <!-- Mobile Tab Bar (shown only on compact viewports) -->
+      <div class="mobile-tabs" id="mobile-tabs">
+        <button id="tab-controls" class="mobile-tab active" type="button">Orbit Controls</button>
+        <button id="tab-analysis" class="mobile-tab" type="button">
+          Light Curve &amp; Weigh <span id="tab-analysis-dot" class="tab-dot hidden"></span>
+        </button>
+      </div>
+
+      <!-- Bottom-Left Launch Console -->
+      <section id="panel-controls" class="obs-panel controls-panel" aria-label="Orbital Approach Controls">
+        <div class="panel-header">
+          <h2 class="panel-title">ORBIT APPROACH</h2>
+          <span class="panel-sub" id="hud-sim-time">T + 0.0 mo</span>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="star-type-group">Star Type</label>
+            <span class="control-readout" id="star-stats-readout">1.0 M☉ • 1.0 R☉</span>
+          </div>
+          <div id="star-type-group" class="star-selector" role="radiogroup" aria-label="Select Star Type">
+            <button type="button" class="star-btn" data-star="red_dwarf">
+              <span class="star-dot red-dwarf"></span>
+              <span>Red Dwarf</span>
+            </button>
+            <button type="button" class="star-btn active" data-star="sun_like">
+              <span class="star-dot sun-like"></span>
+              <span>Sun-Like</span>
+            </button>
+            <button type="button" class="star-btn" data-star="blue_giant">
+              <span class="star-dot blue-giant"></span>
+              <span>Blue Giant</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="slider-approach">Closest Approach (R<sub>p</sub>)</label>
+            <span class="control-readout" id="approach-readout">0.65 R<sub>t</sub></span>
+          </div>
+          <input id="slider-approach" class="obs-slider" type="range" min="0.12" max="2.40" step="0.02" value="1.35">
+          <div class="approach-zone-hint" id="approach-zone-hint">Safe Slingshot — Outside Tidal Radius</div>
+        </div>
+
+        <div class="control-row-actions">
+          <button id="btn-launch" class="btn-primary btn-launch" type="button">LAUNCH STAR</button>
+          <button id="btn-reset" class="btn-secondary btn-reset" type="button">RESET</button>
+        </div>
+
+        <div class="warp-row">
+          <span class="warp-label">Time Warp</span>
+          <div class="warp-buttons" role="group" aria-label="Time Warp Speed">
+            <button type="button" class="warp-btn" data-warp="0">II</button>
+            <button type="button" class="warp-btn active" data-warp="1">1x</button>
+            <button type="button" class="warp-btn" data-warp="5">5x</button>
+            <button type="button" class="warp-btn" data-warp="20">20x</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right-Side Light Curve & Black Hole Mass Estimator Panel -->
+      <section id="panel-analysis" class="obs-panel analysis-panel" aria-label="UV X-Ray Light Curve and Black Hole Mass Estimator">
+        <div class="panel-header">
+          <h2 class="panel-title">UV / X-RAY FLARE CURVE</h2>
+          <span class="panel-badge" id="flare-status-badge">DORMANT</span>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="chart-canvas" aria-label="UV and X-Ray Brightness vs Time Chart"></canvas>
+        </div>
+
+        <div class="metrics-row">
+          <div class="metric-box">
+            <span class="metric-label">Peak Time</span>
+            <span class="metric-val" id="metric-peak">-- mo</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Decay Law</span>
+            <span class="metric-val cyan-text" id="metric-decay">t<sup>−5/3</sup></span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Curve Fit</span>
+            <span class="metric-val gold-text" id="metric-fit">--%</span>
+          </div>
+        </div>
+
+        <div class="estimator-section">
+          <div class="control-label-row">
+            <label for="slider-mass">Black Hole Mass Estimate</label>
+            <span class="control-readout gold-text" id="mass-estimate-readout">5.0M M☉</span>
+          </div>
+          <input id="slider-mass" class="obs-slider gold-slider" type="range" min="1.0" max="32.0" step="0.5" value="5.0">
+          <div class="estimator-tip" id="estimator-tip">
+            Trigger a flare, then match the dashed gold t<sup>−5/3</sup> curve to the cyan data.
+          </div>
+          <button id="btn-submit-mass" class="btn-primary btn-submit" type="button" disabled>
+            SUBMIT MASS ESTIMATE
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Concept Explanation Pop-up Card -->
+    <div id="concept-modal" class="concept-card hidden" role="dialog" aria-live="polite">
+      <div class="concept-tag">ASTRONOMY FIELD NOTE</div>
+      <h3 class="concept-title" id="concept-title">Tidal Radius</h3>
+      <p class="concept-body" id="concept-body"></p>
+      <div class="concept-footer">
+        <button id="btn-concept-ok" class="btn-primary btn-small" type="button">Got It</button>
+      </div>
+    </div>
+
+    <!-- Case Complete / Discovery Modal -->
+    <div id="victory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card victory-card">
+        <div class="victory-badge">BLACK HOLE WEIGHED!</div>
+        <h2 class="victory-title" id="victory-title">Case Complete</h2>
+        <div class="victory-stats">
+          <div class="v-stat">
+            <span class="v-label">Your Estimate</span>
+            <span class="v-val gold-text" id="victory-est">4.0M M☉</span>
+          </div>
+          <div class="v-stat">
+            <span class="v-label">True Mass</span>
+            <span class="v-val cyan-text" id="victory-true">4.0M M☉</span>
+          </div>
+          <div class="v-stat">
+            <span class="v-label">Accuracy</span>
+            <span class="v-val" id="victory-acc">98%</span>
+          </div>
+        </div>
+        <p class="victory-summary" id="victory-summary"></p>
+        <div class="modal-actions">
+          <button id="btn-victory-stay" class="btn-secondary" type="button">Keep Observing</button>
+          <button id="btn-victory-next" class="btn-primary" type="button">Next Case</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Field Guide / Glossary Modal -->
+    <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Observatory Field Guide">
+      <div class="modal-card glossary-card">
+        <div class="modal-header-row">
+          <div>
+            <div class="concept-tag">K–12 ASTRONOMY REFERENCE</div>
+            <h2 class="modal-title">Observatory Field Guide</h2>
+          </div>
+          <button id="btn-glossary-close" class="btn-icon-close" type="button" aria-label="Close Field Guide">×</button>
+        </div>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
