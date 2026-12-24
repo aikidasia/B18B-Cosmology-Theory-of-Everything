@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Cosmic Shower Tracer</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #060b18;
+      --panel-bg: rgba(8, 16, 34, 0.88);
+      --panel-solid: #0a142b;
+      --border-cyan: rgba(0, 245, 255, 0.42);
+      --border-dim: rgba(110, 168, 254, 0.22);
+      --cyan: #00f5ff;
+      --cyan-soft: #7ffaff;
+      --violet: #9b6bff;
+      --amber: #ffb02e;
+      --magenta: #ff4fd8;
+      --green: #3dff9e;
+      --text-main: #eef7ff;
+      --text-dim: #9ab3d4;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'ChakraPetch', system-ui, -apple-system, sans-serif;
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-root canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---------- TITLE OVERLAY ---------- */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(6, 16, 38, 0.25) 0%, rgba(4, 9, 22, 0.64) 100%);
+      pointer-events: auto;
+    }
+
+    .title-card {
+      width: min(560px, 94vw);
+      background: linear-gradient(165deg, rgba(10, 22, 48, 0.92), rgba(6, 12, 28, 0.94));
+      border: 1.5px solid var(--border-cyan);
+      border-radius: 16px;
+      padding: 26px 26px 22px;
+      box-shadow: 0 0 42px rgba(0, 245, 255, 0.18), inset 0 0 24px rgba(0, 245, 255, 0.06);
+      text-align: center;
+    }
+
+    .title-eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(0, 245, 255, 0.12);
+      border: 1px solid rgba(0, 245, 255, 0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.06;
+      letter-spacing: 1px;
+      color: #ffffff;
+      text-shadow: 0 0 22px rgba(0, 245, 255, 0.55);
+    }
+
+    .title-subtitle {
+      margin: 0 auto 18px;
+      max-width: 460px;
+      font-size: clamp(14px, 2vw, 16px);
+      line-height: 1.45;
+      color: var(--text-dim);
+    }
+
+    .title-stats {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .stat-chip {
+      background: rgba(15, 31, 64, 0.85);
+      border: 1px solid var(--border-dim);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 13px;
+      color: var(--cyan-soft);
+    }
+
+    .title-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: 1.5px solid var(--cyan);
+      background: linear-gradient(135deg, #00d2e8, #0088ff);
+      color: #04101f;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: 1px;
+      padding: 12px 28px;
+      min-height: 46px;
+      min-width: 210px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(0, 245, 255, 0.42);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 0 28px rgba(0, 245, 255, 0.62);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      filter: grayscale(0.35);
+      box-shadow: none;
+    }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid var(--border-cyan);
+      background: rgba(12, 26, 56, 0.9);
+      color: var(--text-main);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 9px 16px;
+      min-height: 44px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(20, 44, 88, 0.95);
+      border-color: var(--cyan);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.97);
+    }
+
+    .tutorial-toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+
+    .tutorial-toggle-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    /* ---------- TOP HUD ---------- */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-cyan);
+      border-radius: 10px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(6px);
+    }
+
+    .hud-metric {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .hud-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .hud-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .hud-val.cyan { color: var(--cyan); }
+    .hud-val.amber { color: var(--amber); }
+    .hud-val.green { color: var(--green); }
+
+    #objective-banner {
+      background: rgba(6, 18, 40, 0.9);
+      border: 1px solid rgba(0, 245, 255, 0.48);
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cyan-soft);
+      text-align: center;
+      max-width: min(520px, 52vw);
+      box-shadow: 0 0 18px rgba(0, 245, 255, 0.16);
+      line-height: 1.25;
+    }
+
+    .icon-btn {
+      appearance: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border-cyan);
+      background: var(--panel-bg);
+      color: var(--cyan);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    .icon-btn:hover {
+      background: rgba(0, 245, 255, 0.16);
+    }
+
+    /* ---------- BOTTOM RECONSTRUCTION CONSOLE ---------- */
+    #hud-bottom {
+      width: min(1040px, 100%);
+      margin: 0 auto;
+      background: var(--panel-bg);
+      border: 1.5px solid var(--border-cyan);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6), inset 0 0 18px rgba(0, 245, 255, 0.05);
+      backdrop-filter: blur(8px);
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .clues-panel {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .clue-box {
+      background: rgba(14, 29, 60, 0.85);
+      border: 1px solid var(--border-dim);
+      border-radius: 8px;
+      padding: 5px 9px;
+      min-width: 72px;
+    }
+
+    .clue-box.alert-noise {
+      border-color: var(--magenta);
+      background: rgba(82, 16, 68, 0.55);
+    }
+
+    .clue-box.alert-drift {
+      border-color: var(--amber);
+      background: rgba(78, 48, 12, 0.58);
+    }
+
+    .clue-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .clue-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cyan-soft);
+    }
+
+    .clue-box.alert-noise .clue-value { color: #ff8ae6; }
+    .clue-box.alert-drift .clue-value { color: #ffd17a; }
+
+    .energy-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .energy-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .energy-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .energy-readout {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(0, 245, 255, 0.45);
+    }
+
+    .energy-analogy {
+      font-size: 12px;
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .energy-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-btn {
+      appearance: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border-cyan);
+      background: rgba(12, 30, 64, 0.9);
+      color: var(--cyan);
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .step-btn:active {
+      transform: scale(0.94);
+    }
+
+    #energy-slider {
+      flex: 1;
+      height: 28px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+      min-width: 110px;
+    }
+
+    .energy-gauge-bars {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 3px;
+      height: 10px;
+    }
+
+    .gauge-seg {
+      border-radius: 2px;
+      background: rgba(120, 160, 220, 0.16);
+      transition: background 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
+    }
+
+    .gauge-seg.lit-low { background: #00d9ff; box-shadow: 0 0 6px rgba(0, 217, 255, 0.7); }
+    .gauge-seg.lit-mid { background: #8a5cff; box-shadow: 0 0 7px rgba(138, 92, 255, 0.75); }
+    .gauge-seg.lit-high { background: #ff4fd8; box-shadow: 0 0 8px rgba(255, 79, 216, 0.8); }
+    .gauge-seg.lit-omg { background: #ffcf33; box-shadow: 0 0 10px rgba(255, 207, 51, 0.95); transform: scaleY(1.25); }
+
+    .action-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+    }
+
+    .aim-status {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan-soft);
+      white-space: nowrap;
+    }
+
+    #btn-trace {
+      min-width: 158px;
+      padding: 10px 18px;
+      font-size: 15px;
+    }
+
+    /* ---------- MODALS (EDU / RESULT / SUMMARY) ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(3, 8, 20, 0.74);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(580px, 94vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(170deg, rgba(10, 22, 48, 0.97), rgba(6, 13, 30, 0.98));
+      border: 1.5px solid var(--border-cyan);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: 0 0 36px rgba(0, 245, 255, 0.22);
+    }
+
+    .modal-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(0, 245, 255, 0.12);
+      border: 1px solid rgba(0, 245, 255, 0.35);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      margin: 0 0 10px;
+      font-size: clamp(20px, 3.2vw, 26px);
+      color: #ffffff;
+    }
+
+    .edu-diagram {
+      width: 100%;
+      background: rgba(4, 10, 24, 0.9);
+      border: 1px solid var(--border-dim);
+      border-radius: 12px;
+      padding: 8px;
+      margin-bottom: 12px;
+    }
+
+    .edu-diagram svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 155px;
+    }
+
+    .modal-body {
+      margin: 0 0 12px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-main);
+    }
+
+    .glossary-box {
+      background: rgba(0, 245, 255, 0.08);
+      border-left: 3px solid var(--cyan);
+      border-radius: 0 8px 8px 0;
+      padding: 9px 12px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      line-height: 1.42;
+      color: var(--cyan-soft);
+    }
+
+    .glossary-box strong {
+      color: #ffffff;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .result-stat {
+      background: rgba(14, 29, 60, 0.82);
+      border: 1px solid var(--border-dim);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .result-stat-label {
+      font-size: 11px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .result-stat-val {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-top: 2px;
+    }
+
+    .fact-box {
+      background: rgba(138, 92, 255, 0.14);
+      border: 1px solid rgba(138, 92, 255, 0.42);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #e6dcff;
+      margin-bottom: 14px;
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin: 12px 0 16px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .log-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: rgba(14, 29, 60, 0.75);
+      border: 1px solid var(--border-dim);
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+
+    .guide-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .guide-tab {
+      appearance: none;
+      border: 1px solid var(--border-dim);
+      background: rgba(12, 26, 56, 0.85);
+      color: var(--text-dim);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .guide-tab.active {
+      border-color: var(--cyan);
+      background: rgba(0, 245, 255, 0.18);
+      color: #ffffff;
+    }
+
+    /* ---------- RESPONSIVE LAYOUTS ---------- */
+    @media (max-width: 860px) {
+      #hud-bottom {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        padding: 9px 11px;
+      }
+      .action-panel {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+      }
+      #objective-banner {
+        display: none;
+      }
+    }
+
+    @media (max-width: 520px) {
+      #ui-layer {
+        padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+      }
+      /* Leave top-left clear of host Play menu on phones */
+      #hud-top {
+        padding-left: 44px;
+        gap: 6px;
+        align-items: center;
+      }
+      .hud-group {
+        gap: 5px;
+        flex-wrap: nowrap;
+      }
+      .hud-pill {
+        padding: 4px 7px;
+        gap: 6px;
+      }
+      .hud-label {
+        font-size: 9px;
+      }
+      .hud-val {
+        font-size: 13px;
+      }
+      .icon-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 15px;
+      }
+      #hud-bottom {
+        width: 100%;
+        padding: 8px 10px;
+        gap: 7px;
+      }
+      .energy-readout {
+        font-size: 14px;
+      }
+      .energy-analogy {
+        font-size: 11px;
+      }
+      .step-btn {
+        width: 38px;
+        height: 38px;
+      }
+      #energy-slider {
+        min-width: 0;
+      }
+      .aim-status {
+        font-size: 11px;
+        white-space: normal;
+        line-height: 1.2;
+      }
+      #btn-trace {
+        min-width: 118px;
+        min-height: 44px;
+        padding: 8px 12px;
+        font-size: 14px;
+        flex-shrink: 0;
+      }
+      .clue-box {
+        padding: 4px 7px;
+        min-width: 56px;
+      }
+      .clue-value {
+        font-size: 13px;
+      }
+      .result-grid {
+        grid-template-columns: 1fr 1fr 1fr;
+      }
+    }
+
+    @media (max-height: 440px) and (orientation: landscape) {
+      #hud-top {
+        padding-left: 44px;
+      }
+      #hud-bottom {
+        grid-template-columns: auto 1fr auto;
+        padding: 6px 10px;
+        gap: 10px;
+      }
+      .energy-gauge-bars {
+        height: 7px;
+      }
+      .energy-analogy {
+        display: none;
+      }
+      #btn-trace {
+        min-width: 124px;
+        min-height: 40px;
+        padding: 7px 12px;
+        font-size: 14px;
+      }
+      .modal-backdrop {
+        padding: 8px;
+      }
+      .modal-card {
+        width: min(720px, 95vw);
+        max-height: 94dvh;
+        padding: 12px 16px;
+      }
+      .modal-title {
+        font-size: 18px;
+        margin-bottom: 6px;
+      }
+      .edu-diagram {
+        padding: 4px;
+        margin-bottom: 6px;
+      }
+      .edu-diagram svg {
+        max-height: 76px;
+      }
+      .modal-body {
+        font-size: 12.5px;
+        line-height: 1.32;
+        margin-bottom: 6px;
+      }
+      .glossary-box {
+        font-size: 12px;
+        line-height: 1.28;
+        padding: 6px 10px;
+        margin-bottom: 8px;
+      }
+      .modal-footer {
+        margin-top: 4px;
+      }
+      .modal-footer .btn-primary,
+      .modal-footer .btn-secondary {
+        min-height: 36px;
+        padding: 6px 14px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <div id="ui-layer">
+    <!-- TOP HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group interactive">
+        <div class="hud-pill">
+          <div class="hud-metric">
+            <span class="hud-label">Shift</span>
+            <span id="hud-shift" class="hud-val cyan">1 / 5</span>
+          </div>
+          <div class="hud-metric">
+            <span class="hud-label">Event</span>
+            <span id="hud-event" class="hud-val">1 / 2</span>
+          </div>
+          <div class="hud-metric">
+            <span class="hud-label">Score</span>
+            <span id="hud-score" class="hud-val green">0</span>
+          </div>
+          <div class="hud-metric">
+            <span class="hud-label">Streak</span>
+            <span id="hud-streak" class="hud-val amber">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="objective-banner">Aim the arrival vector toward the Active Galaxy Jet &amp; estimate proton energy.</div>
+
+      <div class="hud-group interactive">
+        <button id="btn-replay-flash" class="icon-btn" title="Replay Cherenkov Flash" aria-label="Replay Cherenkov Flash">↻</button>
+        <button id="btn-guide" class="icon-btn" title="Observatory Field Guide" aria-label="Observatory Field Guide">?</button>
+        <button id="btn-mute" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+      </div>
+    </div>
+
+    <!-- BOTTOM RECONSTRUCTION CONSOLE -->
+    <div id="hud-bottom" class="interactive hidden">
+      <div class="clues-panel">
+        <div class="clue-box">
+          <div class="clue-title">Hits</div>
+          <div id="clue-hits" class="clue-value">0</div>
+        </div>
+        <div class="clue-box">
+          <div class="clue-title">Spread</div>
+          <div id="clue-spread" class="clue-value">0.0 km</div>
+        </div>
+        <div class="clue-box">
+          <div class="clue-title">Cherenkov</div>
+          <div id="clue-cherenkov" class="clue-value">0%</div>
+        </div>
+        <div id="clue-noise-box" class="clue-box alert-noise hidden">
+          <div class="clue-title">Noise</div>
+          <div id="clue-noise" class="clue-value">0</div>
+        </div>
+        <div id="clue-drift-box" class="clue-box alert-drift hidden">
+          <div class="clue-title">Drift</div>
+          <div id="clue-drift" class="clue-value">0</div>
+        </div>
+      </div>
+
+      <div class="energy-panel">
+        <div class="energy-header">
+          <span class="energy-title">Primary Proton Energy</span>
+          <span id="energy-readout" class="energy-readout">1.0 × 10¹⁹ eV</span>
+          <span id="energy-analogy" class="energy-analogy">Tennis ball serve</span>
+        </div>
+        <div class="energy-controls">
+          <button id="btn-energy-minus" class="step-btn" aria-label="Decrease energy">−</button>
+          <input id="energy-slider" type="range" min="18.0" max="20.5" step="0.1" value="19.0" aria-label="Primary Proton Energy Exponent">
+          <button id="btn-energy-plus" class="step-btn" aria-label="Increase energy">+</button>
+        </div>
+        <div id="energy-gauge" class="energy-gauge-bars"></div>
+      </div>
+
+      <div class="action-panel">
+        <div id="aim-status" class="aim-status">AIM: DRAG ARRAY OR TAP GALAXY</div>
+        <button id="btn-trace" class="btn-primary">TRACE SOURCE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-eyebrow">Desert Astroparticle Observatory</div>
+      <h1 class="title-heading">COSMIC SHOWER TRACER</h1>
+      <p class="title-subtitle">
+        Decode cascading neon air-showers from single ultra-high-energy protons—up to the legendary
+        <strong>"Oh-My-God" particle</strong>—and trace them back to distant active galaxy jets.
+      </p>
+      <div class="title-stats">
+        <span id="title-best-score" class="stat-chip">Best Score: 0</span>
+        <span id="title-best-traced" class="stat-chip">Sources Traced: 0</span>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start" class="btn-primary">START SHIFT</button>
+        <label class="tutorial-toggle-row">
+          <input id="chk-tutorial" type="checkbox" checked>
+          <span>Interactive Guided Tutorial &amp; Science Pop-Ups</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDUCATIONAL / TUTORIAL MODAL -->
+  <div id="edu-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="edu-tag" class="modal-tag">OBSERVATORY BRIEFING</div>
+      <h2 id="edu-title" class="modal-title">Cosmic Air-Showers</h2>
+      <div id="edu-guide-tabs" class="guide-tabs hidden"></div>
+      <div id="edu-diagram" class="edu-diagram"></div>
+      <p id="edu-body" class="modal-body"></p>
+      <div id="edu-glossary" class="glossary-box"></div>
+      <div class="modal-footer">
+        <span id="edu-step-indicator" class="hud-label"></span>
+        <div style="display:flex; gap:8px;">
+          <button id="btn-edu-skip" class="btn-secondary hidden">SKIP TUTORIAL</button>
+          <button id="btn-edu-next" class="btn-primary" style="min-width:160px;">CONTINUE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EVENT RECONSTRUCTION RESULT MODAL -->
+  <div id="result-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="result-tag" class="modal-tag">RECONSTRUCTION COMPLETE</div>
+      <h2 id="result-title" class="modal-title">Source Traced!</h2>
+      <div class="result-grid">
+        <div class="result-stat">
+          <div class="result-stat-label">Direction</div>
+          <div id="res-dir" class="result-stat-val">±3°</div>
+        </div>
+        <div class="result-stat">
+          <div class="result-stat-label">Energy Match</div>
+          <div id="res-energy" class="result-stat-val">95%</div>
+        </div>
+        <div class="result-stat">
+          <div class="result-stat-label">Points</div>
+          <div id="res-points" class="result-stat-val">+420</div>
+        </div>
+      </div>
+      <p id="result-detail" class="modal-body"></p>
+      <div id="result-fact" class="fact-box"></div>
+      <div class="modal-footer" style="justify-content:flex-end;">
+        <button id="btn-result-next" class="btn-primary">NEXT EVENT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHIFT SUMMARY / GAME COMPLETE MODAL -->
+  <div id="summary-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="summary-tag" class="modal-tag">SHIFT LOG</div>
+      <h2 id="summary-title" class="modal-title">Shift 1 Complete!</h2>
+      <p id="summary-subtitle" class="modal-body"></p>
+      <div id="summary-log" class="log-list"></div>
+      <div class="modal-footer">
+        <span id="summary-rank" class="stat-chip">Rank: Astroparticle Analyst</span>
+        <button id="btn-summary-next" class="btn-primary">NEXT SHIFT</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

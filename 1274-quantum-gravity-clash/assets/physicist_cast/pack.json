@@ -1,0 +1,61 @@
+{
+  "physicist_cast": {
+    "files": [
+      {
+        "type": "image",
+        "key": "physicist_cast__f000",
+        "url": "assets/physicist_cast/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_cast__f001",
+        "url": "assets/physicist_cast/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_cast__f002",
+        "url": "assets/physicist_cast/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_cast__f003",
+        "url": "assets/physicist_cast/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_cast__f004",
+        "url": "assets/physicist_cast/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_cast__f005",
+        "url": "assets/physicist_cast/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_cast__f006",
+        "url": "assets/physicist_cast/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_cast__f007",
+        "url": "assets/physicist_cast/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_cast__f008",
+        "url": "assets/physicist_cast/frame_008.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_cast__f009",
+        "url": "assets/physicist_cast/frame_009.png"
+      },
+      {
+        "type": "animation",
+        "key": "physicist_cast__anims",
+        "url": "assets/physicist_cast/animation.json"
+      }
+    ]
+  }
+}

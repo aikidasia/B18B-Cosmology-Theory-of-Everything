@@ -1,0 +1,86 @@
+{
+  "physicist_idle": {
+    "files": [
+      {
+        "type": "image",
+        "key": "physicist_idle__f000",
+        "url": "assets/physicist_idle/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_idle__f001",
+        "url": "assets/physicist_idle/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_idle__f002",
+        "url": "assets/physicist_idle/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_idle__f003",
+        "url": "assets/physicist_idle/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_idle__f004",
+        "url": "assets/physicist_idle/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_idle__f005",
+        "url": "assets/physicist_idle/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_idle__f006",
+        "url": "assets/physicist_idle/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_idle__f007",
+        "url": "assets/physicist_idle/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_idle__f008",
+        "url": "assets/physicist_idle/frame_008.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_idle__f009",
+        "url": "assets/physicist_idle/frame_009.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_idle__f010",
+        "url": "assets/physicist_idle/frame_010.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_idle__f011",
+        "url": "assets/physicist_idle/frame_011.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_idle__f012",
+        "url": "assets/physicist_idle/frame_012.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_idle__f013",
+        "url": "assets/physicist_idle/frame_013.png"
+      },
+      {
+        "type": "image",
+        "key": "physicist_idle__f014",
+        "url": "assets/physicist_idle/frame_014.png"
+      },
+      {
+        "type": "animation",
+        "key": "physicist_idle__anims",
+        "url": "assets/physicist_idle/animation.json"
+      }
+    ]
+  }
+}

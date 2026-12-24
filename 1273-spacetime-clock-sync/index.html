@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Spacetime Clock Sync</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="orbital-canvas" aria-label="2D Orbital Spacetime View"></canvas>
+
+    <!-- HUD Overlay (pointer-events: none except controls) -->
+    <div id="hud" class="hidden" aria-live="polite">
+      <header class="hud-top">
+        <div class="hud-left">
+          <div class="hud-pill shift-pill">
+            <span class="pill-label">SHIFT</span>
+            <span id="hud-shift" class="pill-val mono">1/5</span>
+            <span id="hud-shift-title" class="shift-name">Orbital Calibration 101</span>
+          </div>
+          <div class="hud-pill">
+            <span class="pill-label">SCORE</span>
+            <span id="hud-score" class="pill-val mono">0</span>
+          </div>
+          <div class="hud-pill">
+            <span class="pill-label">TIME</span>
+            <span id="hud-timer" class="pill-val mono">01:30</span>
+          </div>
+          <div class="hud-pill integrity-pill">
+            <span class="pill-label">NAV INTEGRITY</span>
+            <div class="integrity-track">
+              <div id="hud-integrity-bar" class="integrity-fill"></div>
+            </div>
+            <span id="hud-shields" class="shields mono" title="Signal Shields">●●●</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-guide" class="icon-btn" type="button" title="Field Guide &amp; Glossary">? GUIDE</button>
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">SFX ON</button>
+          <button id="btn-restart" class="icon-btn" type="button" title="Restart Shift">RESET</button>
+        </div>
+      </header>
+
+      <!-- Solar Flare / Shift Cleared Banner -->
+      <div id="status-banner" class="status-banner hidden">
+        <span id="status-banner-text">SOLAR FLARE INTERFERENCE • CRT STATIC ACTIVE</span>
+      </div>
+
+      <!-- Right Telemetry Card -->
+      <aside id="telemetry-panel" class="telemetry-panel">
+        <div id="sat-tabs" class="sat-tabs"></div>
+
+        <div class="tele-header">
+          <div>
+            <div id="tele-sat-name" class="tele-title">SAT-01</div>
+            <div id="tele-orbit-name" class="tele-sub">Standard GPS (MEO)</div>
+          </div>
+          <div id="tele-lock-badge" class="lock-badge">UNSYNCED</div>
+        </div>
+
+        <div class="tele-stats-row">
+          <div class="tele-mini">
+            <span class="mini-label">ALTITUDE</span>
+            <span id="tele-alt" class="mini-val mono">20,200 km</span>
+          </div>
+          <div class="tele-mini">
+            <span class="mini-label">SPEED</span>
+            <span id="tele-spd" class="mini-val mono">14,000 km/h</span>
+          </div>
+        </div>
+
+        <div class="eq-box">
+          <div class="eq-title">RELATIVISTIC CLOCK EFFECTS</div>
+          <div class="eq-row gr-row">
+            <span>GR Altitude (+)</span>
+            <span id="tele-gr" class="mono">+45 µs/d</span>
+          </div>
+          <div class="eq-row sr-row">
+            <span>SR Speed (-)</span>
+            <span id="tele-sr" class="mono">-7 µs/d</span>
+          </div>
+          <div id="tele-flare-row" class="eq-row flare-row hidden">
+            <span>Solar Flare Static</span>
+            <span id="tele-flare" class="mono">+0 µs/d</span>
+          </div>
+          <div id="tele-hint" class="eq-hint">Net Offset = GR + SR (+38 µs/day)</div>
+        </div>
+
+        <div class="drift-box">
+          <div class="drift-label">GLOBAL NAV DRIFT</div>
+          <div id="tele-drift" class="drift-val mono">11.0 km/day</div>
+          <div id="tele-drift-sub" class="drift-sub">Off-target — adjust slider</div>
+        </div>
+      </aside>
+
+      <!-- Bottom Number-Line Slider Control Deck -->
+      <section id="control-deck" class="control-deck" aria-label="Atomic Clock Number-Line Slider">
+        <div class="deck-top-row">
+          <div class="deck-readout">
+            <span class="deck-label">SYNC OFFSET</span>
+            <span id="slider-val-display" class="slider-val mono">+0 µs/day</span>
+          </div>
+
+          <div class="deck-controls">
+            <button id="btn-minus-5" class="nudge-btn hide-xs" type="button" aria-label="Decrease by 5">-5</button>
+            <button id="btn-minus-1" class="nudge-btn" type="button" aria-label="Decrease by 1">-1</button>
+            <button id="btn-plus-1" class="nudge-btn" type="button" aria-label="Increase by 1">+1</button>
+            <button id="btn-plus-5" class="nudge-btn hide-xs" type="button" aria-label="Increase by 5">+5</button>
+            <button id="btn-lock" class="lock-btn" type="button">LOCK SYNC</button>
+          </div>
+        </div>
+
+        <div class="numberline-wrap">
+          <div id="numberline-track" class="numberline-track" role="slider" tabindex="0" aria-label="Relativistic Offset Microseconds Per Day" aria-valuemin="-60" aria-valuemax="60" aria-valuenow="0">
+            <div class="nl-zero-line"></div>
+            <div id="nl-fill" class="nl-fill"></div>
+            <div id="nl-ticks" class="nl-ticks"></div>
+            <div id="nl-thumb" class="nl-thumb">
+              <div class="nl-thumb-core"></div>
+            </div>
+          </div>
+          <div class="nl-axis-labels mono">
+            <span>-60</span>
+            <span>-40</span>
+            <span>-20</span>
+            <span class="zero-lbl">0 µs/d</span>
+            <span>+20</span>
+            <span>+40</span>
+            <span>+60</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <div id="title-overlay" class="overlay">
+      <div class="title-card">
+        <div class="title-badge">RELATIVISTIC NAVIGATION SIMULATOR</div>
+        <h1 class="game-title">SPACETIME<br><span>CLOCK SYNC</span></h1>
+        <p class="title-desc">
+          Balance Einstein’s <strong>Special</strong> &amp; <strong>General Relativity</strong> equations on a live atomic clock console to stop Global Nav from drifting 11 km off every day.
+        </p>
+        <div class="title-buttons">
+          <button id="btn-start" class="primary-btn" type="button">START SHIFT</button>
+          <button id="btn-continue" class="secondary-btn hidden" type="button">CONTINUE SHIFT</button>
+        </div>
+        <div id="title-highscore" class="title-meta mono">BEST SCORE: 0</div>
+      </div>
+    </div>
+
+    <!-- Interactive Tutorial / Concept Explanation Modal -->
+    <div id="concept-overlay" class="overlay hidden">
+      <div class="concept-card">
+        <div id="concept-badge" class="concept-badge">STEP 1 OF 3 • EQUIVALENCE PRINCIPLE</div>
+        <h2 id="concept-title" class="concept-title">Gravity Curves Spacetime</h2>
+        <div id="concept-visual-wrap" class="concept-visual-wrap hidden">
+          <canvas id="equiv-canvas" width="320" height="132"></canvas>
+        </div>
+        <p id="concept-body" class="concept-body"></p>
+        <div id="concept-formula" class="concept-formula mono hidden"></div>
+        <div id="concept-tip" class="concept-tip hidden"></div>
+        <div class="concept-actions">
+          <button id="btn-concept-next" class="primary-btn" type="button">Next</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Field Guide / Glossary Modal -->
+    <div id="glossary-overlay" class="overlay hidden">
+      <div class="glossary-card">
+        <div class="glossary-header">
+          <div>
+            <div class="concept-badge">ENGINEER’S FIELD GUIDE</div>
+            <h2 class="concept-title">Relativity Plain-English Glossary</h2>
+          </div>
+          <button id="btn-glossary-close" class="icon-btn" type="button">CLOSE</button>
+        </div>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- Game Over / Victory Overlay -->
+    <div id="end-overlay" class="overlay hidden">
+      <div class="concept-card end-card">
+        <div id="end-badge" class="concept-badge">SHIFT REPORT</div>
+        <h2 id="end-title" class="concept-title">Signal Lost</h2>
+        <p id="end-body" class="concept-body"></p>
+        <div class="end-stats mono">
+          <div class="end-stat">
+            <span>SCORE</span>
+            <strong id="end-score">0</strong>
+          </div>
+          <div class="end-stat">
+            <span>HIGH SCORE</span>
+            <strong id="end-highscore">0</strong>
+          </div>
+          <div class="end-stat">
+            <span>SHIFT</span>
+            <strong id="end-shift">1/5</strong>
+          </div>
+        </div>
+        <div class="concept-actions">
+          <button id="btn-end-primary" class="primary-btn" type="button">RETRY SHIFT</button>
+          <button id="btn-end-title" class="secondary-btn" type="button">TITLE SCREEN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

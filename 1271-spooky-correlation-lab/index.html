@@ -1,0 +1,1292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Spooky Correlation Lab</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #070b14;
+      --panel-bg: rgba(11, 18, 32, 0.86);
+      --panel-solid: rgba(13, 21, 38, 0.96);
+      --border-dim: rgba(56, 189, 248, 0.28);
+      --border-bright: rgba(34, 211, 238, 0.72);
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(34, 211, 238, 0.16);
+      --violet: #a855f7;
+      --violet-soft: rgba(168, 85, 247, 0.18);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.18);
+      --rose: #fb7185;
+      --emerald: #34d399;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --font-ui: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Full-viewport diegetic UI overlay */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 42%, rgba(14, 24, 46, 0.52), rgba(5, 9, 18, 0.88));
+      padding: 20px;
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 580px;
+      width: 100%;
+      background: rgba(10, 17, 32, 0.9);
+      border: 1.5px solid var(--border-bright);
+      border-radius: 18px;
+      padding: 28px 30px;
+      text-align: center;
+      box-shadow: 0 0 42px rgba(34, 211, 238, 0.22), 0 18px 48px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(10px);
+    }
+
+    .title-kicker {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: var(--cyan-soft);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 12px;
+    }
+
+    .title-heading {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(34, 211, 238, 0.45);
+      margin-bottom: 12px;
+    }
+
+    .title-subtitle {
+      font-size: clamp(14px, 2vw, 16px);
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin-bottom: 20px;
+    }
+
+    .title-highlights {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+      text-align: left;
+    }
+
+    .title-chip {
+      background: rgba(15, 25, 45, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .title-chip strong {
+      display: block;
+      font-size: 13px;
+      color: var(--cyan);
+      margin-bottom: 3px;
+    }
+
+    .title-chip span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .btn-primary {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #04101c;
+      background: linear-gradient(135deg, #22d3ee, #38bdf8 55%, #a855f7);
+      border: none;
+      border-radius: 12px;
+      padding: 13px 30px;
+      min-height: 46px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.4);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text-main);
+      background: rgba(15, 26, 48, 0.88);
+      border: 1px solid var(--border-dim);
+      border-radius: 9px;
+      padding: 8px 13px;
+      min-height: 38px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+      white-space: nowrap;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--border-bright);
+      background: rgba(24, 40, 72, 0.92);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary.active-mode {
+      border-color: var(--violet);
+      background: rgba(168, 85, 247, 0.25);
+      color: #f3e8ff;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.35);
+    }
+
+    /* Top HUD Bar */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-dim);
+      border-radius: 12px;
+      padding: 7px 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+    }
+
+    .milestone-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .milestone-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.7);
+    }
+
+    .milestone-pill.done {
+      border-color: var(--emerald);
+      color: #a7f3d0;
+      background: rgba(52, 211, 153, 0.18);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Guided Tutorial Banner (top-center, non-blocking) */
+    #tutorial-banner {
+      max-width: 680px;
+      width: 100%;
+      margin: 8px auto 0;
+      background: rgba(12, 21, 40, 0.93);
+      border: 1.5px solid var(--cyan);
+      border-radius: 14px;
+      padding: 11px 16px;
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.24), 0 8px 24px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    .tut-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tut-step-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 2px;
+    }
+
+    .tut-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 2px;
+    }
+
+    .tut-body {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #cbd5e1;
+    }
+
+    .tut-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Spacer for the live optical bench in the middle */
+    #bench-spacer {
+      flex: 1;
+      min-height: 120px;
+    }
+
+    /* Bottom Lab Console */
+    #lab-console {
+      display: grid;
+      grid-template-columns: minmax(210px, 1fr) minmax(300px, 1.45fr) minmax(210px, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 1260px;
+      align-self: center;
+    }
+
+    .console-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-dim);
+      border-radius: 14px;
+      padding: 11px 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot-a {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    .dot-b {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--violet);
+      box-shadow: 0 0 8px var(--violet);
+    }
+
+    .angle-readout {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .angle-readout.det-b {
+      color: #d8b4fe;
+    }
+
+    /* Sliders */
+    .angle-slider {
+      width: 100%;
+      accent-color: var(--cyan);
+      height: 22px;
+      cursor: pointer;
+    }
+
+    .angle-slider.det-b {
+      accent-color: var(--violet);
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+
+    .preset-btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+      background: rgba(15, 25, 45, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 7px;
+      padding: 6px 2px;
+      min-height: 32px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    .preset-btn.selected {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.3);
+    }
+
+    .preset-btn.det-b.selected {
+      background: var(--violet-soft);
+      border-color: var(--violet);
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.35);
+    }
+
+    /* Stream mini readout inside Detector cards */
+    .stream-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(7, 12, 24, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+
+    .stream-dots {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      overflow: hidden;
+    }
+
+    .hit-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      font-size: 9px;
+      font-family: var(--font-mono);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+
+    .hit-dot.pass {
+      background: rgba(34, 211, 238, 0.24);
+      border: 1px solid var(--cyan);
+      color: #a5f3fc;
+    }
+
+    .hit-dot.block {
+      background: rgba(251, 113, 133, 0.2);
+      border: 1px solid var(--rose);
+      color: #fecdd3;
+    }
+
+    .stream-stat {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* Center Correlation & Comparison Card */
+    .center-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-fire {
+      flex: 1;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      padding: 9px 10px;
+      min-height: 42px;
+      border-radius: 10px;
+      border: 1.5px solid var(--cyan);
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.26), rgba(56, 189, 248, 0.14));
+      color: #ffffff;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-fire:hover {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.4), rgba(56, 189, 248, 0.24));
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.35);
+    }
+
+    .btn-fire:active {
+      transform: scale(0.97);
+    }
+
+    .btn-fire.batch {
+      border-color: var(--violet);
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.32), rgba(34, 211, 238, 0.22));
+    }
+
+    .btn-fire.batch:hover {
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.42);
+    }
+
+    .btn-reset {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 9px 11px;
+      min-height: 42px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .btn-reset:hover {
+      color: #ffffff;
+      border-color: rgba(148, 163, 184, 0.65);
+    }
+
+    /* Glowing Correlation Meter & Visual Bar Chart */
+    .meter-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .delta-badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+
+    .bell-status {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.75);
+    }
+
+    .bell-status.violated {
+      border-color: var(--emerald);
+      color: #ecfdf5;
+      background: rgba(16, 185, 129, 0.3);
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.5);
+    }
+
+    .chart-box {
+      position: relative;
+      background: rgba(6, 10, 20, 0.84);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 112px 1fr 48px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .bar-label {
+      color: #cbd5e1;
+      font-weight: 700;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .bar-track {
+      position: relative;
+      height: 14px;
+      background: rgba(30, 41, 59, 0.85);
+      border-radius: 999px;
+      overflow: visible;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bar-fill.measured {
+      background: linear-gradient(90deg, #06b6d4, #22d3ee, #34d399);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.55);
+    }
+
+    .bar-fill.quantum {
+      background: linear-gradient(90deg, #7c3aed, #a855f7);
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.4);
+    }
+
+    .bar-fill.classical {
+      background: linear-gradient(90deg, #d97706, #f59e0b);
+    }
+
+    .limit-marker {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      left: 75%;
+      width: 2px;
+      background: #fbbf24;
+      box-shadow: 0 0 6px rgba(251, 191, 36, 0.85);
+      pointer-events: none;
+    }
+
+    .bar-value {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-align: right;
+      color: #f8fafc;
+    }
+
+    .chart-footnote {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Modals (Causality Check, Briefings, Glossary) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(4, 8, 18, 0.78);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 600px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--panel-solid);
+      border: 1.5px solid var(--border-bright);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 0 36px rgba(34, 211, 238, 0.25), 0 18px 46px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .modal-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .modal-body {
+      font-size: 14px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .callout-box {
+      background: rgba(34, 211, 238, 0.1);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #e0f2fe;
+      line-height: 1.48;
+    }
+
+    .callout-box.violet {
+      background: rgba(168, 85, 247, 0.14);
+      border-left-color: var(--violet);
+      color: #f3e8ff;
+    }
+
+    .callout-box.amber {
+      background: rgba(245, 158, 11, 0.12);
+      border-left-color: var(--amber);
+      color: #fef3c7;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    /* Causality Check Interactive Panel */
+    .causality-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .causality-pane {
+      background: rgba(8, 14, 28, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .causality-pane h4 {
+      font-size: 14px;
+      color: var(--cyan);
+    }
+
+    .causality-pane.bob h4 {
+      color: #d8b4fe;
+    }
+
+    .bit-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .bob-stream-display {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      letter-spacing: 0.08em;
+      background: rgba(4, 8, 18, 0.9);
+      border-radius: 8px;
+      padding: 8px;
+      color: #e2e8f0;
+      word-break: break-all;
+      min-height: 54px;
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .glossary-item {
+      background: rgba(8, 14, 28, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-item strong {
+      display: block;
+      font-size: 14px;
+      color: var(--cyan);
+      margin-bottom: 3px;
+    }
+
+    .glossary-item p {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    /* Responsive Breakpoints: Portrait & Narrow Viewports */
+    @media (max-width: 720px) {
+      #lab-console {
+        grid-template-columns: 1fr 1fr;
+      }
+      .console-card.center-card {
+        grid-column: 1 / -1;
+        order: -1;
+      }
+      .title-highlights {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      #ui-root {
+        padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)) 8px;
+      }
+      .brand-group {
+        padding: 5px 10px;
+      }
+      .brand-title {
+        font-size: 14px;
+      }
+      .milestone-pills {
+        display: none;
+      }
+      .btn-secondary {
+        font-size: 12px;
+        padding: 7px 10px;
+        min-height: 40px;
+      }
+      #tutorial-banner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 10px 12px;
+      }
+      .tut-actions {
+        justify-content: flex-end;
+      }
+      #lab-console {
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .console-card {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .preset-btn {
+        font-size: 10px;
+        min-height: 34px;
+      }
+      .bar-row {
+        grid-template-columns: 110px 1fr 44px;
+        gap: 6px;
+      }
+      .causality-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Compact Landscape Phone (e.g. 844x390) */
+    @media (max-height: 450px) {
+      #title-overlay {
+        padding: 8px 16px;
+      }
+      .title-card {
+        padding: 12px 18px;
+        max-width: 660px;
+        max-height: 94dvh;
+        overflow-y: auto;
+      }
+      .title-kicker {
+        font-size: 10px;
+        padding: 2px 10px;
+        margin-bottom: 6px;
+      }
+      .title-heading {
+        font-size: 24px;
+        margin-bottom: 6px;
+      }
+      .title-subtitle {
+        font-size: 12px;
+        line-height: 1.35;
+        margin-bottom: 10px;
+      }
+      .title-highlights {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .title-chip {
+        padding: 6px 8px;
+      }
+      .title-chip strong {
+        font-size: 11px;
+      }
+      .title-chip span {
+        font-size: 10px;
+      }
+      .btn-primary {
+        font-size: 14px;
+        padding: 8px 22px;
+        min-height: 38px;
+      }
+
+      #ui-root {
+        padding: 6px 10px;
+      }
+      #top-bar {
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+      .brand-group {
+        padding: 4px 10px;
+      }
+      .brand-title {
+        font-size: 13px;
+      }
+      .milestone-pills {
+        display: none;
+      }
+      .btn-secondary {
+        font-size: 11px;
+        padding: 4px 9px;
+        min-height: 30px;
+      }
+      #tutorial-banner {
+        padding: 5px 10px;
+        margin-top: 4px;
+        max-width: 760px;
+      }
+      .tut-step-tag {
+        display: none;
+      }
+      .tut-title {
+        font-size: 12px;
+      }
+      .tut-body {
+        font-size: 11px;
+        line-height: 1.25;
+      }
+      #bench-spacer {
+        min-height: 44px;
+      }
+      #lab-console {
+        grid-template-columns: minmax(195px, 1fr) minmax(290px, 1.35fr) minmax(195px, 1fr);
+        gap: 6px;
+      }
+      .console-card {
+        padding: 6px 8px;
+        gap: 4px;
+      }
+      .card-title, .angle-readout {
+        font-size: 12px;
+      }
+      .angle-slider {
+        height: 16px;
+      }
+      .stream-box, .chart-footnote {
+        display: none;
+      }
+      .btn-fire, .btn-reset {
+        min-height: 30px;
+        padding: 4px 6px;
+        font-size: 11px;
+      }
+      .preset-btn {
+        min-height: 24px;
+        padding: 2px 1px;
+        font-size: 10px;
+      }
+      .meter-header {
+        font-size: 10px;
+      }
+      .delta-badge, .bell-status {
+        font-size: 10px;
+      }
+      .chart-box {
+        padding: 5px 7px;
+        gap: 4px;
+      }
+      .bar-row {
+        grid-template-columns: 98px 1fr 40px;
+        gap: 5px;
+      }
+      .bar-label, .bar-value {
+        font-size: 10px;
+      }
+      .bar-track {
+        height: 10px;
+      }
+      .modal-backdrop {
+        padding: 8px 14px;
+      }
+      .modal-card {
+        padding: 12px 16px;
+        gap: 7px;
+        max-height: 94dvh;
+      }
+      .modal-title {
+        font-size: 16px;
+      }
+      .modal-body {
+        font-size: 12px;
+        line-height: 1.38;
+        gap: 6px;
+      }
+      .callout-box {
+        padding: 7px 10px;
+        font-size: 11px;
+        line-height: 1.35;
+      }
+      .modal-footer {
+        margin-top: 2px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">Quantum Foundations Test Bench</div>
+      <h1 class="title-heading">SPOOKY CORRELATION LAB</h1>
+      <p class="title-subtitle">
+        Fire entangled twin photons light-years apart, tilt twin polarizers, and discover how quantum mechanics breaks the 75% classical limit — without breaking the speed of light!
+      </p>
+      <div class="title-highlights">
+        <div class="title-chip">
+          <strong>1. Tilt Polarizers</strong>
+          <span>Test angles like 0° and 22.5° on twin detectors.</span>
+        </div>
+        <div class="title-chip">
+          <strong>2. Beat 75%</strong>
+          <span>Watch quantum cos²(θ) hit 85%+ and break Bell's limit.</span>
+        </div>
+        <div class="title-chip">
+          <strong>3. Check Causality</strong>
+          <span>See why faster-than-light texting is still impossible.</span>
+        </div>
+      </div>
+      <button id="btn-start-lab" class="btn-primary" type="button">Enter Quantum Lab</button>
+    </div>
+  </div>
+
+  <!-- Diegetic Lab HUD Overlay -->
+  <div id="ui-root" class="hidden">
+    <div>
+      <header id="top-bar">
+        <div class="brand-group interactive">
+          <span class="brand-title">SPOOKY CORRELATION LAB</span>
+          <div class="milestone-pills">
+            <span id="pill-bell" class="milestone-pill">Bell Test</span>
+            <span id="pill-causality" class="milestone-pill">Causality</span>
+            <span id="pill-sweep" class="milestone-pill">3 Angles</span>
+          </div>
+        </div>
+        <div class="top-actions interactive">
+          <button id="btn-causality" class="btn-secondary" type="button">Causality Check</button>
+          <button id="btn-tutorial" class="btn-secondary" type="button">Guide</button>
+          <button id="btn-glossary" class="btn-secondary" type="button">Glossary</button>
+          <button id="btn-mute" class="btn-secondary" type="button" aria-label="Toggle Sound">Sound: ON</button>
+        </div>
+      </header>
+
+      <!-- Interactive Onboarding Tutorial Banner -->
+      <section id="tutorial-banner" class="interactive hidden" aria-live="polite">
+        <div class="tut-content">
+          <div id="tut-step-tag" class="tut-step-tag">Step 1 of 4</div>
+          <div id="tut-title" class="tut-title">Meet the Entangled Twins</div>
+          <div id="tut-body" class="tut-body"></div>
+        </div>
+        <div class="tut-actions">
+          <button id="btn-tut-skip" class="btn-secondary" type="button">Skip</button>
+          <button id="btn-tut-next" class="btn-secondary active-mode" type="button">Next</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="bench-spacer"></div>
+
+    <!-- Bottom Lab Console -->
+    <section id="lab-console">
+      <!-- Detector A Panel -->
+      <div class="console-card interactive">
+        <div class="card-header">
+          <span class="card-title"><span class="dot-a"></span>DETECTOR A (ALICE)</span>
+          <span id="readout-a" class="angle-readout">0.0°</span>
+        </div>
+        <input id="slider-a" class="angle-slider" type="range" min="0" max="90" step="2.5" value="0" aria-label="Detector A Angle">
+        <div class="preset-row" data-detector="A">
+          <button class="preset-btn selected" data-angle="0" type="button">0°</button>
+          <button class="preset-btn" data-angle="22.5" type="button">22.5°</button>
+          <button class="preset-btn" data-angle="45" type="button">45°</button>
+          <button class="preset-btn" data-angle="67.5" type="button">67.5°</button>
+          <button class="preset-btn" data-angle="90" type="button">90°</button>
+        </div>
+        <div class="stream-box">
+          <div id="stream-a" class="stream-dots" title="Recent Detector A outcomes"></div>
+          <span id="stat-a" class="stream-stat">PASS: --%</span>
+        </div>
+      </div>
+
+      <!-- Center Trial Actions & Glowing Correlation Meter -->
+      <div class="console-card center-card interactive">
+        <div class="center-controls">
+          <button id="btn-fire-1" class="btn-fire" type="button">Fire 1 Pair</button>
+          <button id="btn-fire-100" class="btn-fire batch" type="button">Fire 100 Pairs</button>
+          <button id="btn-reset" class="btn-reset" type="button">Reset</button>
+        </div>
+
+        <div class="meter-header">
+          <span id="delta-readout" class="delta-badge">Angle Gap Δθ = 22.5° • Trials: 0</span>
+          <span id="bell-status" class="bell-status">Ready to Measure</span>
+        </div>
+
+        <div class="chart-box">
+          <div class="bar-row">
+            <span class="bar-label">Measured Match</span>
+            <div class="bar-track">
+              <div id="bar-measured" class="bar-fill measured" style="width: 0%;"></div>
+              <div class="limit-marker" title="75% Classical Bell Limit at 22.5°"></div>
+            </div>
+            <span id="val-measured" class="bar-value">--%</span>
+          </div>
+
+          <div class="bar-row">
+            <span class="bar-label">Quantum cos²(Δθ)</span>
+            <div class="bar-track">
+              <div id="bar-quantum" class="bar-fill quantum" style="width: 85.4%;"></div>
+              <div class="limit-marker"></div>
+            </div>
+            <span id="val-quantum" class="bar-value">85.4%</span>
+          </div>
+
+          <div class="bar-row">
+            <span class="bar-label">Classical Limit</span>
+            <div class="bar-track">
+              <div id="bar-classical" class="bar-fill classical" style="width: 75%;"></div>
+              <div class="limit-marker"></div>
+            </div>
+            <span id="val-classical" class="bar-value">75.0%</span>
+          </div>
+
+          <div class="chart-footnote">
+            <span>Gold line = 75% Bell Ceiling (at 22.5°)</span>
+            <span id="last-pair-text">Last Pair: —</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detector B Panel -->
+      <div class="console-card interactive">
+        <div class="card-header">
+          <span class="card-title"><span class="dot-b"></span>DETECTOR B (BOB)</span>
+          <span id="readout-b" class="angle-readout det-b">22.5°</span>
+        </div>
+        <input id="slider-b" class="angle-slider det-b" type="range" min="0" max="90" step="2.5" value="22.5" aria-label="Detector B Angle">
+        <div class="preset-row" data-detector="B">
+          <button class="preset-btn det-b" data-angle="0" type="button">0°</button>
+          <button class="preset-btn det-b selected" data-angle="22.5" type="button">22.5°</button>
+          <button class="preset-btn det-b" data-angle="45" type="button">45°</button>
+          <button class="preset-btn det-b" data-angle="67.5" type="button">67.5°</button>
+          <button class="preset-btn det-b" data-angle="90" type="button">90°</button>
+        </div>
+        <div class="stream-box">
+          <div id="stream-b" class="stream-dots" title="Recent Detector B outcomes"></div>
+          <span id="stat-b" class="stream-stat">PASS: --%</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Causality & No-FTL Messaging Modal -->
+  <div id="causality-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">Causality &amp; Cosmic Speed Limit Lab</div>
+      <h2 class="modal-title">Can Entanglement Send Faster-Than-Light Texts?</h2>
+      <div class="modal-body">
+        <p>
+          Alice (Earth) and Bob (4.2 light-years away) share entangled photons. Alice tries to send a secret <strong>0</strong> or <strong>1</strong> instantly by tilting her polarizer angle before firing 100 pairs!
+        </p>
+        <div class="causality-grid">
+          <div class="causality-pane">
+            <h4>1. Alice Sends a Secret Bit</h4>
+            <p style="font-size: 12px; color: #94a3b8;">Pick a message to tilt Alice's polarizer and fire 100 pairs:</p>
+            <div class="bit-btn-row">
+              <button id="btn-send-0" class="btn-secondary" type="button">Send "0" (θA = 0°)</button>
+              <button id="btn-send-1" class="btn-secondary" type="button">Send "1" (θA = 90°)</button>
+            </div>
+            <div id="alice-status" class="callout-box" style="margin-top: 4px;">
+              Choose "0" or "1" to transmit a burst.
+            </div>
+          </div>
+
+          <div class="causality-pane bob">
+            <h4>2. What Bob Sees Light-Years Away</h4>
+            <div id="bob-stream" class="bob-stream-display">Waiting for photon burst...</div>
+            <div id="bob-stats" style="font-family: var(--font-mono); font-size: 12px; color: #d8b4fe;">
+              Bob's PASS rate: --% (always ~50/50!)
+            </div>
+          </div>
+        </div>
+
+        <div id="causality-verdict" class="callout-box amber hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-close-causality" class="btn-primary" type="button">Back to Optical Bench</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto-Triggered Concept & Tech Briefing Modal -->
+  <div id="briefing-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="briefing-kicker" class="modal-kicker">Lab Discovery</div>
+      <h2 id="briefing-title" class="modal-title">Bell's Inequality Violated!</h2>
+      <div id="briefing-body" class="modal-body"></div>
+      <div class="modal-footer">
+        <button id="btn-close-briefing" class="btn-primary" type="button">Continue Experiment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plain-English Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">Plain-English Physics Guide</div>
+      <h2 class="modal-title">Quantum Lab Glossary</h2>
+      <div id="glossary-list" class="glossary-list"></div>
+      <div class="modal-footer">
+        <button id="btn-close-glossary" class="btn-primary" type="button">Close Guide</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

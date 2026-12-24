@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Nebula Molecule Lab</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #120824;
+      --bg-mid: #1e1038;
+      --bg-card: rgba(30, 16, 56, 0.86);
+      --bg-panel: rgba(22, 11, 44, 0.88);
+      --border-soft: rgba(167, 139, 250, 0.34);
+      --border-bright: rgba(192, 132, 252, 0.72);
+      --accent-violet: #c084fc;
+      --accent-cyan: #38bdf8;
+      --accent-gold: #fbbf24;
+      --accent-mint: #4ade80;
+      --text-main: #f5f3ff;
+      --text-dim: #cfc3ef;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Varela Round', system-ui, sans-serif;
+      user-select: none;
+    }
+
+    #game-canvas-host {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 0;
+    }
+
+    #game-canvas-host canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* ================= TITLE OVERLAY ================= */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(24px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
+      background: radial-gradient(circle at 50% 45%, rgba(18, 8, 36, 0.12) 0%, rgba(18, 8, 36, 0.76) 100%);
+      text-align: center;
+    }
+
+    .title-header {
+      margin-top: 8px;
+      max-width: 680px;
+      padding: 16px 24px;
+      border-radius: 20px;
+      background: rgba(18, 8, 36, 0.68);
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-kicker {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 6px;
+    }
+
+    .title-main {
+      margin: 0;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: clamp(30px, 5vw, 52px);
+      line-height: 1.06;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(192, 132, 252, 0.65), 0 3px 8px rgba(0, 0, 0, 0.75);
+    }
+
+    .title-sub {
+      margin: 10px auto 0;
+      max-width: 560px;
+      font-size: clamp(14px, 2vw, 16px);
+      line-height: 1.45;
+      color: var(--text-dim);
+    }
+
+    .title-cta-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .btn-primary {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 13px 32px;
+      min-height: 48px;
+      min-width: 190px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(233, 213, 255, 0.8);
+      background: linear-gradient(135deg, #7c3aed 0%, #c026d3 100%);
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 0 26px rgba(192, 132, 252, 0.45), 0 6px 16px rgba(0, 0, 0, 0.45);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.1);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .title-cozy-note {
+      font-size: 13px;
+      color: var(--text-dim);
+      background: rgba(18, 8, 36, 0.65);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(167, 139, 250, 0.25);
+    }
+
+    /* ================= HUD OVERLAY ================= */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      gap: 10px;
+    }
+
+    .top-bar {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 8px 14px;
+      border-radius: 16px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-soft);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+    }
+
+    .top-stats {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 14px;
+    }
+
+    .stat-label {
+      color: var(--text-dim);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .stat-val {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 16px;
+      color: #ffffff;
+    }
+
+    .seeding-track {
+      width: 78px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      border: 1px solid rgba(167, 139, 250, 0.35);
+    }
+
+    #seeding-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #e879f9, #fbbf24);
+      transition: width 0.5s ease;
+    }
+
+    #tier-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-ghost {
+      font-family: 'Varela Round', sans-serif;
+      font-size: 13px;
+      color: var(--text-main);
+      background: rgba(45, 24, 84, 0.85);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 7px 12px;
+      min-height: 38px;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(72, 39, 130, 0.92);
+      border-color: var(--border-bright);
+    }
+
+    /* ================= LAB WORKBENCH PANELS ================= */
+    #lab-panels {
+      pointer-events: none;
+      display: grid;
+      grid-template-columns: minmax(290px, 1.08fr) minmax(290px, 1fr);
+      gap: 12px;
+      align-items: end;
+      margin-top: auto;
+      max-width: 1180px;
+      width: 100%;
+      align-self: center;
+    }
+
+    .lab-panel {
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 12px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .panel-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+    }
+
+    .panel-sub {
+      font-size: 12px;
+      color: var(--accent-cyan);
+    }
+
+    #spectrum-canvas {
+      display: block;
+      width: 100%;
+      height: 158px;
+      border-radius: 10px;
+    }
+
+    #feedback-banner {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.38;
+      background: rgba(45, 24, 84, 0.65);
+      border: 1px solid rgba(167, 139, 250, 0.28);
+      color: var(--text-main);
+      min-height: 40px;
+    }
+
+    #feedback-banner[data-tone='hint'] {
+      border-color: rgba(251, 191, 36, 0.65);
+      background: rgba(120, 74, 16, 0.35);
+      color: #fef3c7;
+    }
+
+    #feedback-banner[data-tone='warn'] {
+      border-color: rgba(251, 113, 133, 0.6);
+      background: rgba(110, 26, 56, 0.36);
+      color: #ffe4e6;
+    }
+
+    #feedback-banner[data-tone='success'] {
+      border-color: rgba(74, 222, 128, 0.7);
+      background: rgba(16, 85, 52, 0.36);
+      color: #dcfce7;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .btn-hint {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      padding: 9px 14px;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      background: rgba(120, 74, 16, 0.42);
+      color: #fde68a;
+      cursor: pointer;
+    }
+
+    .btn-hint:hover {
+      background: rgba(148, 92, 20, 0.55);
+    }
+
+    .btn-confirm {
+      flex: 1;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 15px;
+      padding: 9px 16px;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(233, 213, 255, 0.75);
+      background: linear-gradient(135deg, #6d28d9 0%, #a21caf 100%);
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(162, 28, 175, 0.35);
+    }
+
+    .btn-confirm:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    #candidate-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .mol-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px;
+      border-radius: 14px;
+      background: rgba(34, 18, 64, 0.85);
+      border: 1.5px solid rgba(167, 139, 250, 0.28);
+      color: var(--text-main);
+      cursor: pointer;
+      min-height: 118px;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .mol-card:hover {
+      border-color: rgba(56, 189, 248, 0.65);
+      background: rgba(45, 24, 84, 0.92);
+    }
+
+    .mol-card.is-selected {
+      border-color: var(--accent-cyan);
+      background: rgba(24, 52, 86, 0.85);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .mol-card.is-dimmed {
+      opacity: 0.35;
+    }
+
+    .mol-card-canvas {
+      width: 118px;
+      height: 68px;
+      display: block;
+    }
+
+    .mol-card-meta {
+      text-align: center;
+      margin-top: 2px;
+      width: 100%;
+    }
+
+    .mol-card-name {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13.5px;
+      line-height: 1.2;
+      color: #ffffff;
+      overflow-wrap: break-word;
+    }
+
+    .mol-card-formula {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: var(--accent-cyan);
+      margin-top: 1px;
+    }
+
+    /* ================= MODALS & OVERLAYS ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(10, 4, 22, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    #discovery-card.modal-backdrop {
+      background: linear-gradient(180deg, rgba(10, 4, 22, 0.08) 0%, rgba(10, 4, 22, 0.62) 55%, rgba(10, 4, 22, 0.85) 100%);
+      backdrop-filter: none;
+      align-items: flex-end;
+      padding-bottom: max(18px, env(safe-area-inset-bottom));
+    }
+
+    .modal-card {
+      width: min(540px, 100%);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, rgba(35, 19, 68, 0.96), rgba(18, 8, 36, 0.98));
+      border: 1.5px solid var(--border-bright);
+      border-radius: 20px;
+      padding: 20px 22px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-badge {
+      display: inline-block;
+      font-family: 'Space Mono', monospace;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-gold);
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 24px;
+      color: #ffffff;
+    }
+
+    .modal-body {
+      margin: 0 0 12px;
+      font-size: 15px;
+      line-height: 1.52;
+      color: var(--text-main);
+    }
+
+    .modal-fact {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.11);
+      border-left: 3px solid var(--accent-cyan);
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #e0f2fe;
+      margin-bottom: 12px;
+    }
+
+    .term-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .term-pill {
+      font-family: 'Varela Round', sans-serif;
+      font-size: 12.5px;
+      padding: 5px 10px;
+      min-height: 32px;
+      border-radius: 999px;
+      border: 1px dashed rgba(192, 132, 252, 0.65);
+      background: rgba(124, 58, 237, 0.22);
+      color: #e9d5ff;
+      cursor: pointer;
+    }
+
+    .term-pill:hover {
+      background: rgba(124, 58, 237, 0.42);
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .discovery-hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+      padding: 10px;
+      border-radius: 14px;
+      background: rgba(18, 8, 36, 0.65);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+    }
+
+    #discovery-mol-canvas {
+      width: 126px;
+      height: 92px;
+      flex-shrink: 0;
+    }
+
+    #discovery-formula {
+      font-family: 'Space Mono', monospace;
+      font-size: 15px;
+      color: var(--accent-cyan);
+    }
+
+    #discovery-category {
+      font-size: 12.5px;
+      color: var(--accent-mint);
+      margin-top: 2px;
+    }
+
+    /* ================= GLOSSARY DRAWER ================= */
+    #glossary-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(410px, 100vw);
+      z-index: 40;
+      background: linear-gradient(180deg, #1b0e36 0%, #120824 100%);
+      border-left: 1.5px solid var(--border-bright);
+      box-shadow: -12px 0 36px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    #glossary-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+    }
+
+    .glossary-item {
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: rgba(45, 24, 84, 0.55);
+      border: 1px solid rgba(167, 139, 250, 0.25);
+    }
+
+    .glossary-item.is-highlighted {
+      border-color: var(--accent-gold);
+      background: rgba(120, 74, 16, 0.35);
+    }
+
+    .glossary-term-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .glossary-term {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 15px;
+      color: #ffffff;
+    }
+
+    .glossary-pron {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--accent-cyan);
+    }
+
+    .glossary-def {
+      margin: 5px 0 4px;
+      font-size: 13.5px;
+      line-height: 1.44;
+      color: var(--text-main);
+    }
+
+    .glossary-ex {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--text-dim);
+    }
+
+    /* ================= ATLAS MODAL ================= */
+    .atlas-card-wrap {
+      width: min(760px, 100%);
+    }
+
+    #atlas-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .atlas-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px;
+      border-radius: 12px;
+      background: rgba(40, 20, 76, 0.72);
+      border: 1px solid rgba(167, 139, 250, 0.3);
+      text-align: center;
+    }
+
+    .atlas-card.is-locked {
+      opacity: 0.46;
+    }
+
+    .atlas-canvas {
+      width: 104px;
+      height: 64px;
+    }
+
+    .atlas-name {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      color: #ffffff;
+    }
+
+    .atlas-formula {
+      font-family: 'Space Mono', monospace;
+      font-size: 11.5px;
+      color: var(--accent-cyan);
+    }
+
+    .atlas-cat {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    /* ================= INTERACTIVE TUTORIAL GUIDE BAR ================= */
+    #tutorial-overlay {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+      max-width: 1180px;
+      width: 100%;
+      align-self: center;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(48, 22, 92, 0.92), rgba(26, 14, 54, 0.94));
+      border: 1.5px solid rgba(251, 191, 36, 0.65);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .tutorial-text {
+      flex: 1 1 320px;
+      min-width: 0;
+    }
+
+    .tutorial-head-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 3px;
+    }
+
+    #tutorial-badge {
+      margin: 0;
+      padding: 2px 8px;
+      font-size: 11px;
+    }
+
+    #tutorial-title {
+      margin: 0;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 15px;
+      color: #ffffff;
+    }
+
+    #tutorial-body {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.38;
+      color: var(--text-main);
+    }
+
+    .tutorial-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-tutorial-next {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 8px 16px;
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(233, 213, 255, 0.8);
+      background: linear-gradient(135deg, #7c3aed 0%, #c026d3 100%);
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    /* ================= RESPONSIVE MOBILE / NARROW VIEWPORTS ================= */
+    @media (max-width: 820px) {
+      #lab-panels {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        max-height: 58dvh;
+        overflow-y: auto;
+      }
+      #spectrum-canvas {
+        height: 118px;
+      }
+      .mol-card {
+        min-height: 94px;
+        padding: 6px;
+      }
+      .mol-card-canvas {
+        width: 92px;
+        height: 50px;
+      }
+      #tier-badge {
+        display: none;
+      }
+      .btn-ghost {
+        min-height: 40px;
+        padding: 6px 10px;
+      }
+      #tutorial-overlay {
+        padding: 7px 10px;
+      }
+      #tutorial-body {
+        font-size: 12px;
+      }
+    }
+
+    @media (max-height: 440px) and (orientation: landscape) {
+      #hud-root {
+        gap: 4px;
+        padding: 4px 10px;
+      }
+      #tier-badge {
+        display: none;
+      }
+      .top-bar {
+        padding: 4px 10px;
+        flex-wrap: nowrap;
+      }
+      .top-stats {
+        gap: 10px;
+      }
+      .stat-val {
+        font-size: 14px;
+      }
+      .btn-ghost {
+        min-height: 28px;
+        padding: 3px 8px;
+        font-size: 11.5px;
+      }
+      #tutorial-overlay {
+        padding: 4px 10px;
+        gap: 4px 10px;
+        flex-wrap: nowrap;
+      }
+      #tutorial-title {
+        font-size: 12.5px;
+      }
+      #tutorial-badge {
+        font-size: 10px;
+        padding: 1px 6px;
+      }
+      #tutorial-body {
+        font-size: 11px;
+        line-height: 1.2;
+      }
+      .btn-tutorial-next {
+        min-height: 28px;
+        padding: 3px 10px;
+        font-size: 11.5px;
+      }
+      #lab-panels {
+        grid-template-columns: 1.08fr 1fr;
+        gap: 8px;
+        max-height: none;
+        overflow: visible;
+      }
+      .lab-panel {
+        padding: 6px 9px;
+      }
+      .panel-head {
+        margin-bottom: 3px;
+      }
+      .panel-title {
+        font-size: 12.5px;
+      }
+      .panel-sub {
+        font-size: 11px;
+      }
+      #spectrum-canvas {
+        height: 76px;
+      }
+      #spectrum-overlay-label {
+        display: none;
+      }
+      #feedback-banner {
+        font-size: 11px;
+        line-height: 1.22;
+        min-height: 22px;
+        padding: 3px 7px;
+        margin-top: 4px;
+      }
+      .action-row {
+        margin-top: 5px;
+      }
+      .btn-hint, .btn-confirm {
+        min-height: 30px;
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+      #candidate-grid {
+        gap: 5px;
+      }
+      .mol-card {
+        min-height: 62px;
+        padding: 3px 5px;
+      }
+      .mol-card-canvas {
+        width: 72px;
+        height: 32px;
+      }
+      .mol-card-name {
+        font-size: 11.5px;
+      }
+      .mol-card-formula {
+        font-size: 10.5px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-canvas-host"></div>
+
+  <!-- TITLE OVERLAY (over live animated nebula & protoplanetary disk) -->
+  <div id="title-overlay">
+    <div class="title-header">
+      <div class="title-kicker">Interstellar Astrochemistry Observatory</div>
+      <h1 class="title-main">Nebula Molecule Lab</h1>
+      <p class="title-sub">
+        Tune millimeter-wave radio spectra from freezing star-forming clouds, catalog 21 real interstellar molecules, and seed a newborn protoplanetary disk with prebiotic chemistry.
+      </p>
+    </div>
+    <div class="title-cta-wrap">
+      <button id="start-btn" class="btn-primary" type="button" disabled>Loading Observatory...</button>
+      <div class="title-cozy-note">Relaxed pace • Zero timers • Gentle hints &amp; K–12 glossary</div>
+    </div>
+  </div>
+
+  <!-- ACTIVE GAMEPLAY HUD -->
+  <div id="hud-root" class="is-hidden">
+    <header class="top-bar">
+      <div class="top-stats">
+        <div class="stat-pill">
+          <span class="stat-label">Catalog</span>
+          <span id="catalog-count" class="stat-val">0 / 21</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Disk Seeded</span>
+          <div class="seeding-track"><div id="seeding-bar-fill"></div></div>
+          <span id="seeding-pct" class="stat-val">0%</span>
+        </div>
+        <span id="tier-badge">Tier 1 • Cold Cloud Ice &amp; Gas</span>
+      </div>
+      <div class="top-actions">
+        <button id="disk-view-btn" class="btn-ghost" type="button">Disk View</button>
+        <button id="atlas-btn" class="btn-ghost" type="button">Atlas</button>
+        <button id="glossary-btn" class="btn-ghost" type="button">Glossary</button>
+        <button id="mute-btn" class="btn-ghost" type="button">Sound: On</button>
+      </div>
+    </header>
+
+    <!-- INTERACTIVE INTRODUCTORY TUTORIAL GUIDE BAR (non-overlapping) -->
+    <div id="tutorial-overlay" class="is-hidden" role="region" aria-label="Interactive Tutorial">
+      <div class="tutorial-text">
+        <div class="tutorial-head-row">
+          <span id="tutorial-badge" class="modal-badge">Step 1 of 3</span>
+          <h2 id="tutorial-title">Welcome, Astrochemist!</h2>
+        </div>
+        <p id="tutorial-body"></p>
+      </div>
+      <div class="tutorial-controls">
+        <button id="tutorial-skip-btn" class="btn-ghost" type="button">Skip</button>
+        <button id="tutorial-next-btn" class="btn-tutorial-next" type="button">Next</button>
+      </div>
+    </div>
+
+    <main id="lab-panels">
+      <!-- Millimeter-Wave Radio Spectrometer -->
+      <section class="lab-panel" aria-label="Radio Spectrometer">
+        <div class="panel-head">
+          <span id="spectrum-title" class="panel-title">Incoming Cloud Signal</span>
+          <span class="panel-sub">80–360 GHz</span>
+        </div>
+        <canvas id="spectrum-canvas" width="480" height="160"></canvas>
+        <div id="spectrum-overlay-label" class="panel-sub" style="margin-top:6px;">
+          Select a candidate molecule to overlay its peaks
+        </div>
+        <div id="feedback-banner" data-tone="neutral">
+          Tap a molecule to compare its radio fingerprint.
+        </div>
+        <div class="action-row">
+          <button id="hint-btn" class="btn-hint" type="button">Gentle Hint</button>
+          <button id="confirm-btn" class="btn-confirm" type="button" disabled>Confirm Match</button>
+        </div>
+      </section>
+
+      <!-- Molecular Candidate Workbench -->
+      <section class="lab-panel" aria-label="Molecular Workbench">
+        <div class="panel-head">
+          <span class="panel-title">Molecular Workbench</span>
+          <span class="panel-sub">Tap to compare spectrum</span>
+        </div>
+        <div id="candidate-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- DISCOVERY CARD (shown on match alongside Constellation Bloom) -->
+  <div id="discovery-card" class="modal-backdrop is-hidden">
+    <div class="modal-card">
+      <div class="modal-badge">Constellation Bloom • Cataloged!</div>
+      <div class="discovery-hero">
+        <canvas id="discovery-mol-canvas" width="126" height="92"></canvas>
+        <div>
+          <h2 id="discovery-name" class="modal-title" style="margin-bottom:2px;">Water Ice</h2>
+          <div id="discovery-formula">H₂O</div>
+          <div id="discovery-category">Icy Mantle • Seeded into Disk</div>
+        </div>
+      </div>
+      <p id="discovery-summary" class="modal-body"></p>
+      <div id="discovery-realworld" class="modal-fact"></div>
+      <div id="discovery-terms" class="term-pills"></div>
+      <div class="modal-actions">
+        <button id="next-signal-btn" class="btn-primary" type="button">Next Cloud Signal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTOMATIC IN-GAME CONCEPT POP-UP -->
+  <div id="concept-overlay" class="modal-backdrop is-hidden">
+    <div class="modal-card">
+      <div id="concept-badge" class="modal-badge">New System</div>
+      <h2 id="concept-title" class="modal-title"></h2>
+      <p id="concept-body" class="modal-body"></p>
+      <div id="concept-fact" class="modal-fact"></div>
+      <div id="concept-terms" class="term-pills"></div>
+      <div class="modal-actions">
+        <button id="concept-close-btn" class="btn-primary" type="button">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACCESSIBLE K-12 GLOSSARY DRAWER -->
+  <aside id="glossary-drawer" class="is-hidden" aria-label="Astrochemistry Glossary">
+    <div class="drawer-head">
+      <h2 class="modal-title" style="margin:0;font-size:20px;">Astrochemistry Glossary</h2>
+      <button id="glossary-close-btn" class="btn-ghost" type="button">Close</button>
+    </div>
+    <div id="glossary-list"></div>
+  </aside>
+
+  <!-- 21-MOLECULE ASTROCHEMISTRY ATLAS -->
+  <div id="atlas-modal" class="modal-backdrop is-hidden">
+    <div class="modal-card atlas-card-wrap">
+      <div class="drawer-head">
+        <h2 class="modal-title" style="margin:0;font-size:22px;">Interstellar Molecule Atlas (21)</h2>
+        <button id="atlas-close-btn" class="btn-ghost" type="button">Close</button>
+      </div>
+      <div id="atlas-grid"></div>
+    </div>
+  </div>
+
+  <!-- MASTERY / DISK SEEDED CELEBRATION -->
+  <div id="victory-overlay" class="modal-backdrop is-hidden">
+    <div class="modal-card" style="text-align:center;">
+      <div class="modal-badge">Protoplanetary Disk 100% Seeded!</div>
+      <h2 class="modal-title">Master Astrochemist!</h2>
+      <p class="modal-body">
+        You cataloged all 21 interstellar molecules—from primordial hydrogen and water ice to honeycomb PAHs, C₆₀ buckyballs, and prebiotic amino-acid precursors. Your newborn protoplanetary disk now glows with the full chemistry of future worlds!
+      </p>
+      <div class="modal-actions" style="justify-content:center;">
+        <button id="victory-atlas-btn" class="btn-ghost" type="button">Explore Atlas</button>
+        <button id="victory-restart-btn" class="btn-primary" type="button">New Cloud Survey</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

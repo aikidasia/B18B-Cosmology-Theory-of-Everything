@@ -1,0 +1,983 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Quantum Gravity Clash</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #070b1e;
+      --panel-bg: rgba(10, 16, 40, 0.86);
+      --panel-border: rgba(88, 224, 255, 0.35);
+      --cyan: #4de8ff;
+      --amber: #ffbe4d;
+      --magenta: #f466d8;
+      --emerald: #4effb8;
+      --text-main: #eef6ff;
+      --text-dim: #a8bbd8;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-root canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlay shell */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+      padding-left: 44px; /* clear host top-left menu on small screens */
+    }
+
+    .hud-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Balance Scale Fulcrum Widget */
+    #balance-card {
+      flex: 1 1 280px;
+      max-width: 440px;
+      min-width: 220px;
+    }
+
+    .balance-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+
+    .tag-rel { color: var(--amber); }
+    .tag-center { color: var(--emerald); font-size: 13px; }
+    .tag-qm { color: var(--cyan); }
+
+    .fulcrum-track {
+      position: relative;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255,190,77,0.45) 0%, rgba(78,255,184,0.35) 50%, rgba(77,232,255,0.45) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      overflow: visible;
+    }
+
+    .fulcrum-sweetspot {
+      position: absolute;
+      left: 38%;
+      width: 24%;
+      top: -1px;
+      bottom: -1px;
+      border-left: 1px dashed rgba(78, 255, 184, 0.8);
+      border-right: 1px dashed rgba(78, 255, 184, 0.8);
+      background: rgba(78, 255, 184, 0.14);
+    }
+
+    #fulcrum-needle {
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      width: 10px;
+      height: 18px;
+      transform: translateX(-50%);
+      border-radius: 4px;
+      background: #ffffff;
+      box-shadow: 0 0 10px var(--cyan), 0 0 4px #fff;
+      transition: left 0.15s ease-out;
+    }
+
+    .stability-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 7px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .stability-bar-bg {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    #stability-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #4de8ff, #4effb8);
+      transition: width 0.2s ease, background 0.25s ease;
+    }
+
+    /* Scale & Stats Card */
+    #stats-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .stat-value.scale-val { color: var(--cyan); }
+    .stat-value.eq-val { color: var(--amber); }
+
+    /* Theory Switcher & Utility Buttons */
+    #hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      background: rgba(16, 26, 62, 0.9);
+      border: 1.5px solid rgba(130, 175, 255, 0.35);
+      border-radius: 10px;
+      padding: 8px 12px;
+      min-height: 40px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .pill-btn:active { transform: scale(0.96); }
+
+    .pill-btn.active-lqg {
+      border-color: var(--cyan);
+      background: rgba(25, 92, 128, 0.92);
+      box-shadow: 0 0 14px rgba(77, 232, 255, 0.45);
+      color: #ffffff;
+    }
+
+    .pill-btn.active-string {
+      border-color: var(--amber);
+      background: rgba(128, 82, 22, 0.92);
+      box-shadow: 0 0 14px rgba(255, 190, 77, 0.45);
+      color: #ffffff;
+    }
+
+    .pill-btn.util-btn {
+      min-width: 44px;
+      justify-content: center;
+      padding: 8px 10px;
+    }
+
+    /* Top wrapper so zone banner always sits cleanly below HUD cards */
+    #hud-top-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      width: 100%;
+    }
+
+    /* Zone & Wave Toast Banner */
+    #zone-banner {
+      align-self: center;
+      background: rgba(12, 20, 52, 0.92);
+      border: 1px solid rgba(77, 232, 255, 0.5);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--cyan);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #zone-banner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #zone-banner.warning {
+      border-color: var(--magenta);
+      color: #ff9eed;
+      background: rgba(58, 12, 56, 0.92);
+    }
+
+    /* Interactive Tutorial Coach Bar */
+    #tutorial-bar {
+      align-self: center;
+      max-width: 640px;
+      width: 100%;
+      background: rgba(10, 20, 52, 0.92);
+      border: 1.5px solid var(--cyan);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 18px rgba(77, 232, 255, 0.2);
+      margin-bottom: 6px;
+    }
+
+    .tut-badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      margin-bottom: 2px;
+    }
+
+    #tutorial-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    #tutorial-skip {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-dim);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      padding: 6px 10px;
+      min-height: 36px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Touch Controls Overlay */
+    #touch-controls {
+      display: none;
+      width: 100%;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-top: auto;
+    }
+
+    #touch-controls.active {
+      display: flex;
+    }
+
+    .touch-cluster {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .touch-btn {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 15px;
+      color: #ffffff;
+      background: rgba(14, 24, 58, 0.78);
+      border: 2px solid rgba(77, 232, 255, 0.55);
+      border-radius: 16px;
+      min-width: 56px;
+      min-height: 56px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      touch-action: none;
+    }
+
+    .touch-btn.pressed {
+      background: rgba(77, 232, 255, 0.42);
+      transform: scale(0.94);
+    }
+
+    .touch-btn.action-btn {
+      border-color: var(--amber);
+      background: rgba(72, 46, 16, 0.84);
+      min-width: 72px;
+    }
+
+    .touch-btn.action-btn.pressed {
+      background: rgba(255, 190, 77, 0.45);
+    }
+
+    /* Fullscreen Modal Backdrop (Title, Concept Wizard, Glossary, Victory/GameOver) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(5, 8, 22, 0.62);
+      backdrop-filter: blur(5px);
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 580px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, rgba(14, 22, 54, 0.96), rgba(8, 13, 34, 0.96));
+      border: 1.5px solid rgba(77, 232, 255, 0.5);
+      border-radius: 20px;
+      padding: 24px 26px;
+      box-shadow: 0 20px 54px rgba(0, 0, 0, 0.7), 0 0 32px rgba(77, 232, 255, 0.16);
+      text-align: left;
+    }
+
+    /* Title Screen specific */
+    #title-screen {
+      background: radial-gradient(circle at 50% 45%, rgba(16, 26, 68, 0.35), rgba(5, 8, 22, 0.72));
+      backdrop-filter: blur(2px);
+    }
+
+    #title-screen .modal-card {
+      max-width: 620px;
+      text-align: center;
+      border-color: rgba(77, 232, 255, 0.65);
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 6px;
+    }
+
+    .game-title {
+      font-size: clamp(32px, 5.5vw, 50px);
+      line-height: 1.05;
+      margin: 0 0 10px 0;
+      background: linear-gradient(90deg, #ffffff 0%, #6ef0ff 55%, #ffcb6b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 20px rgba(77, 232, 255, 0.25);
+    }
+
+    .subtitle {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--text-dim);
+      margin: 0 0 18px 0;
+    }
+
+    .theory-preview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .theory-chip {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .theory-chip.lqg { border-color: rgba(77, 232, 255, 0.45); }
+    .theory-chip.str { border-color: rgba(255, 190, 77, 0.45); }
+
+    .theory-chip h3 {
+      margin: 0 0 4px 0;
+      font-size: 14px;
+    }
+
+    .theory-chip.lqg h3 { color: var(--cyan); }
+    .theory-chip.str h3 { color: var(--amber); }
+
+    .theory-chip p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--text-dim);
+    }
+
+    .primary-cta {
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #061024;
+      background: linear-gradient(90deg, #4de8ff, #6fffc6);
+      border: none;
+      border-radius: 14px;
+      padding: 14px 32px;
+      min-height: 52px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(77, 232, 255, 0.4);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .primary-cta:hover { transform: translateY(-1px); box-shadow: 0 10px 28px rgba(77, 232, 255, 0.55); }
+    .primary-cta:active { transform: scale(0.97); }
+
+    .secondary-cta {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      padding: 10px 18px;
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    .controls-hint {
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+
+    /* Concept Wizard Modal */
+    .concept-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(77, 232, 255, 0.16);
+      color: var(--cyan);
+      border: 1px solid rgba(77, 232, 255, 0.4);
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      margin: 0 0 8px 0;
+      font-size: 24px;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #dce8fa;
+      margin: 0 0 14px 0;
+    }
+
+    .realworld-box {
+      background: rgba(255, 190, 77, 0.1);
+      border-left: 3px solid var(--amber);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 18px;
+    }
+
+    .realworld-box strong {
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--amber);
+      margin-bottom: 3px;
+    }
+
+    .realworld-box span {
+      font-size: 14px;
+      line-height: 1.4;
+      color: #f3e8d2;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Glossary Modal */
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 14px 0 18px 0;
+    }
+
+    .glossary-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(130, 175, 255, 0.22);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .glossary-item.discovered {
+      border-color: rgba(78, 255, 184, 0.45);
+      background: rgba(78, 255, 184, 0.06);
+    }
+
+    .glossary-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .glossary-term {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .glossary-status {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-dim);
+    }
+
+    .glossary-item.discovered .glossary-status {
+      background: rgba(78, 255, 184, 0.2);
+      color: var(--emerald);
+    }
+
+    .glossary-def {
+      margin: 0 0 6px 0;
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--text-main);
+    }
+
+    .glossary-real {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--amber);
+    }
+
+    /* End Report Grid */
+    .report-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .report-stat {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .report-stat .val {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .report-stat .lbl {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    @media (max-width: 720px) {
+      #hud-top {
+        padding-left: 42px;
+        gap: 6px;
+      }
+      .hud-card {
+        padding: 6px 9px;
+      }
+      #balance-card {
+        flex: 1 1 100%;
+        order: 2;
+      }
+      #stats-card {
+        gap: 10px;
+      }
+      .stat-value { font-size: 14px; }
+      .pill-btn {
+        font-size: 12px;
+        padding: 6px 9px;
+        min-height: 44px;
+      }
+      .theory-preview-grid {
+        grid-template-columns: 1fr;
+      }
+      .report-stats {
+        grid-template-columns: 1fr 1fr;
+      }
+      #tutorial-bar {
+        padding: 8px 10px;
+      }
+      #tutorial-text {
+        font-size: 13px;
+      }
+    }
+
+    @media (max-height: 520px) {
+      .modal-backdrop {
+        padding: 8px 14px;
+      }
+      .modal-card {
+        padding: 12px 18px;
+        max-height: 94dvh;
+      }
+      #title-screen .modal-card {
+        max-width: 680px;
+      }
+      .eyebrow {
+        font-size: 11px;
+        margin-bottom: 2px;
+      }
+      .game-title {
+        font-size: 26px;
+        margin-bottom: 6px;
+      }
+      .subtitle {
+        font-size: 13px;
+        line-height: 1.3;
+        margin-bottom: 10px;
+      }
+      .theory-preview-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .theory-chip {
+        padding: 7px 10px;
+      }
+      .theory-chip h3 {
+        font-size: 12.5px;
+        margin-bottom: 2px;
+      }
+      .theory-chip p {
+        font-size: 11.5px;
+        line-height: 1.25;
+      }
+      .primary-cta {
+        font-size: 15px;
+        padding: 10px 22px;
+        min-height: 44px;
+      }
+      .secondary-cta {
+        font-size: 13px;
+        padding: 8px 14px;
+        min-height: 44px;
+      }
+      .controls-hint {
+        margin-top: 8px;
+        font-size: 11.5px;
+      }
+      #hud-top {
+        padding-left: 44px;
+        gap: 6px;
+      }
+      .hud-card {
+        padding: 5px 8px;
+      }
+      #balance-card {
+        max-width: 300px;
+        min-width: 190px;
+      }
+      #zone-banner {
+        font-size: 11.5px;
+        padding: 4px 12px;
+      }
+      #tutorial-bar {
+        padding: 6px 10px;
+        margin-bottom: 2px;
+      }
+      #tutorial-text {
+        font-size: 12.5px;
+      }
+      .touch-btn {
+        min-width: 50px;
+        min-height: 48px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <div id="ui-layer">
+    <div id="hud-top-wrap">
+      <!-- Top HUD (hidden on title screen) -->
+      <div id="hud-top" class="hidden">
+        <div id="balance-card" class="hud-card">
+          <div class="balance-header">
+            <span class="tag-rel">RELATIVITY (Smooth)</span>
+            <span class="tag-center" id="balance-label">BALANCED</span>
+            <span class="tag-qm">QUANTUM (Foam)</span>
+          </div>
+          <div class="fulcrum-track">
+            <div class="fulcrum-sweetspot"></div>
+            <div id="fulcrum-needle"></div>
+          </div>
+          <div class="stability-row">
+            <span>STABILITY</span>
+            <div class="stability-bar-bg">
+              <div id="stability-fill"></div>
+            </div>
+            <span id="stability-pct">100%</span>
+          </div>
+        </div>
+
+        <div id="stats-card" class="hud-card">
+          <div class="stat-item">
+            <span class="stat-label">Scale Depth</span>
+            <span class="stat-value scale-val" id="hud-scale">10⁴ m</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Equations</span>
+            <span class="stat-value eq-val" id="hud-equations">0 / 6</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Score</span>
+            <span class="stat-value" id="hud-score">0</span>
+          </div>
+        </div>
+
+        <div id="hud-actions" class="interactive">
+          <button id="btn-mode-lqg" class="pill-btn active-lqg" type="button" title="Switch to Loop Quantum Gravity (1)">1 · LQG Grid</button>
+          <button id="btn-mode-str" class="pill-btn" type="button" title="Switch to String Theory (2)">2 · Strings</button>
+          <button id="btn-glossary" class="pill-btn util-btn" type="button" title="Open K-12 Physics Glossary (G)">Glossary</button>
+          <button id="btn-mute" class="pill-btn util-btn" type="button" title="Toggle Audio">🔊</button>
+        </div>
+      </div>
+
+      <div id="zone-banner">EVENT HORIZON RIM · 10⁴ m</div>
+    </div>
+
+    <!-- Bottom area: Tutorial Coach + Touch Controls -->
+    <div style="display:flex; flex-direction:column; gap:8px; width:100%;">
+      <div id="tutorial-bar" class="interactive hidden">
+        <div>
+          <div class="tut-badge" id="tutorial-step-label">STEP 1 OF 4 · INTERACTIVE GUIDE</div>
+          <div id="tutorial-text">Move right toward the black hole core!</div>
+        </div>
+        <button id="tutorial-skip" type="button">Skip Guide</button>
+      </div>
+
+      <div id="touch-controls">
+        <div class="touch-cluster interactive">
+          <button id="tc-left" class="touch-btn" type="button" aria-label="Move Left">◀</button>
+          <button id="tc-right" class="touch-btn" type="button" aria-label="Move Right">▶</button>
+        </div>
+        <div class="touch-cluster interactive">
+          <button id="tc-switch" class="touch-btn" type="button" aria-label="Switch Theory">LQG⇄STR</button>
+          <button id="tc-action" class="touch-btn action-btn" type="button" aria-label="Use Tool">LINK</button>
+          <button id="tc-jump" class="touch-btn" type="button" aria-label="Jump">JUMP</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen Modal -->
+  <div id="title-screen" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="eyebrow">K–12 Interactive Physics Expedition</div>
+      <h1 class="game-title">QUANTUM GRAVITY CLASH</h1>
+      <p class="subtitle">
+        Zoom down to the tiny <strong>Planck Length (1.6 × 10⁻³⁵ m)</strong> inside a black hole core!
+        Balance smooth General Relativity against jittery Quantum Foam before equations explode into infinities.
+      </p>
+      <div class="theory-preview-grid">
+        <div class="theory-chip lqg">
+          <h3>1 · Loop Quantum Gravity</h3>
+          <p>Connect discrete spacetime pixels into a <strong>Spin Network</strong> to quantize space and shield against probability waves.</p>
+        </div>
+        <div class="theory-chip str">
+          <h3>2 · String Theory</h3>
+          <p>Tune vibrating <strong>1D cosmic strings</strong> to calm high-energy singularity rifts and smooth out gravity.</p>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button id="btn-start" class="primary-cta" type="button">ENTER BLACK HOLE CORE</button>
+        <button id="btn-title-glossary" class="secondary-cta" type="button">Field Glossary</button>
+      </div>
+      <div class="controls-hint" id="title-controls-hint">
+        Move: A/D or Arrows · Jump: Space · Theories: 1 &amp; 2 · Activate Tool: E or Click
+      </div>
+    </div>
+  </div>
+
+  <!-- Educational Pop-Up Wizard -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="concept-tag" id="concept-tag">NEW PHYSICS CONCEPT</div>
+      <h2 class="modal-title" id="concept-title">Planck Length</h2>
+      <p class="modal-body" id="concept-body"></p>
+      <div class="realworld-box">
+        <strong>Real-World Science Connection</strong>
+        <span id="concept-realworld"></span>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-concept-ok" class="primary-cta" type="button" style="padding:10px 24px; min-height:44px; font-size:15px;">Got It · Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- K-12 Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="eyebrow">Student &amp; Parent Field Guide</div>
+      <h2 class="modal-title">Quantum Gravity Glossary</h2>
+      <p class="modal-body" style="margin-bottom:8px;">
+        Plain-language definitions of the physics concepts you discover on your journey to the Planck Length.
+      </p>
+      <div id="glossary-list" class="glossary-list"></div>
+      <div class="modal-footer">
+        <button id="btn-glossary-close" class="primary-cta" type="button" style="padding:10px 24px; min-height:44px; font-size:15px;">Close Glossary</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End of Expedition / Game Over Modal -->
+  <div id="end-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="text-align:center;">
+      <div class="eyebrow" id="end-eyebrow">EXPEDITION REPORT</div>
+      <h2 class="modal-title" id="end-title">Singularity Tamed!</h2>
+      <p class="modal-body" id="end-summary"></p>
+      <div class="report-stats">
+        <div class="report-stat">
+          <div class="val" id="end-score">0</div>
+          <div class="lbl">Final Score</div>
+        </div>
+        <div class="report-stat">
+          <div class="val" id="end-stability">100%</div>
+          <div class="lbl">Core Stability</div>
+        </div>
+        <div class="report-stat">
+          <div class="val" id="end-equations">0/6</div>
+          <div class="lbl">Equations Found</div>
+        </div>
+      </div>
+      <div class="realworld-box" style="text-align:left;">
+        <strong>Real-World Lab Workflows Unlocked</strong>
+        <span id="end-workflows"></span>
+      </div>
+      <div class="modal-footer" style="justify-content:center;">
+        <button id="btn-play-again" class="primary-cta" type="button">Run New Experiment</button>
+        <button id="btn-end-glossary" class="secondary-cta" type="button">Review Glossary</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

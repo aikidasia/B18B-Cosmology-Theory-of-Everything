@@ -1,0 +1,66 @@
+{
+  "anims": [
+    {
+      "key": "physicist_cast",
+      "type": "frame",
+      "frameRate": 25,
+      "repeat": 0,
+      "frames": [
+        {
+          "key": "physicist_cast__f000",
+          "frame": "__BASE"
+        },
+        {
+          "key": "physicist_cast__f001",
+          "frame": "__BASE"
+        },
+        {
+          "key": "physicist_cast__f002",
+          "frame": "__BASE"
+        },
+        {
+          "key": "physicist_cast__f003",
+          "frame": "__BASE"
+        },
+        {
+          "key": "physicist_cast__f004",
+          "frame": "__BASE"
+        },
+        {
+          "key": "physicist_cast__f005",
+          "frame": "__BASE"
+        },
+        {
+          "key": "physicist_cast__f006",
+          "frame": "__BASE"
+        },
+        {
+          "key": "physicist_cast__f007",
+          "frame": "__BASE"
+        },
+        {
+          "key": "physicist_cast__f008",
+          "frame": "__BASE"
+        },
+        {
+          "key": "physicist_cast__f009",
+          "frame": "__BASE"
+        }
+      ]
+    }
+  ],
+  "textureSize": [
+    128,
+    128
+  ],
+  "contentBox": [
+    18,
+    27,
+    110,
+    124
+  ],
+  "origin": [
+    0.5,
+    0.9688
+  ]
+}

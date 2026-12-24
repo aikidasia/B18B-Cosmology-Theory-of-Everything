@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Nebula Sculptor — Our Sun's Future Butterfly Shroud</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-void: #050712;
+      --panel-bg: rgba(8, 14, 28, 0.80);
+      --panel-border: rgba(0, 245, 212, 0.28);
+      --panel-border-strong: rgba(0, 245, 212, 0.62);
+      --teal: #00f5d4;
+      --emerald: #10b981;
+      --magenta: #ff2a85;
+      --crimson: #e11d48;
+      --amber: #fbbf24;
+      --violet: #a855f7;
+      --text-main: #f0f9ff;
+      --text-dim: #94a3b8;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, sans-serif;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      z-index: 10;
+    }
+
+    .pointer-auto {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Glass Panels */
+    .glass-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* Top HUD */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 220px;
+      max-width: 340px;
+      padding: 10px 14px;
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stage-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--teal);
+      background: rgba(0, 245, 212, 0.12);
+      border: 1px solid rgba(0, 245, 212, 0.35);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .stage-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--text-main);
+    }
+
+    .resonance-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .resonance-val {
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      color: var(--teal);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .meter-track {
+      position: relative;
+      height: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--magenta) 0%, var(--emerald) 55%, var(--teal) 100%);
+      box-shadow: 0 0 12px rgba(0, 245, 212, 0.55);
+      transition: width 0.12s ease-out;
+    }
+
+    .meter-target {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #ffffff;
+      box-shadow: 0 0 6px #ffffff;
+    }
+
+    .hud-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 160px;
+    }
+
+    .spectra-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .dot-energy { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .dot-oiii { background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+    .dot-halpha { background: var(--magenta); box-shadow: 0 0 8px var(--magenta); }
+    .dot-nsii { background: var(--violet); box-shadow: 0 0 8px var(--violet); }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      position: relative;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--teal);
+      background: rgba(0, 245, 212, 0.14);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--magenta);
+      border: 2px solid var(--bg-void);
+      box-shadow: 0 0 8px var(--magenta);
+    }
+
+    /* Alert Banner */
+    #alert-banner {
+      align-self: center;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: rgba(225, 29, 72, 0.28);
+      border: 1px solid var(--magenta);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(255, 42, 133, 0.45);
+      animation: pulseAlert 1s infinite alternate;
+      text-align: center;
+    }
+
+    @keyframes pulseAlert {
+      from { transform: scale(1); opacity: 0.9; }
+      to { transform: scale(1.03); opacity: 1; }
+    }
+
+    /* Bottom Dock */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 9px;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      min-height: 44px;
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.78);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .tool-btn:hover, .tool-btn:focus-visible {
+      border-color: var(--teal);
+      outline: none;
+    }
+
+    .tool-btn.active {
+      background: rgba(0, 245, 212, 0.2);
+      border-color: var(--teal);
+      color: var(--teal);
+      box-shadow: 0 0 14px rgba(0, 245, 212, 0.28);
+    }
+
+    .tool-btn.active-magenta {
+      background: rgba(255, 42, 133, 0.22);
+      border-color: var(--magenta);
+      color: #ff85b8;
+      box-shadow: 0 0 14px rgba(255, 42, 133, 0.3);
+    }
+
+    .tool-btn.locked {
+      opacity: 0.48;
+      border-style: dashed;
+    }
+
+    /* Interactive Tutorial Card */
+    #tutorial-card {
+      position: fixed;
+      bottom: calc(82px + var(--safe-bottom));
+      left: calc(14px + var(--safe-left));
+      width: min(370px, calc(100vw - 28px));
+      padding: 13px 15px;
+      z-index: 20;
+      border-color: var(--teal);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(0, 245, 212, 0.2);
+    }
+
+    .tut-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .tut-step {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--teal);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .tut-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0 0 5px 0;
+      color: #fff;
+    }
+
+    .tut-body {
+      font-size: 14px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      margin: 0 0 10px 0;
+    }
+
+    .tut-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Modals & Overlays */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 18, 0.68);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    /* Title Screen Overlay (transparent over live nebula) */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 25;
+      pointer-events: auto;
+      background: radial-gradient(circle at center, rgba(5, 7, 18, 0.25) 0%, rgba(5, 7, 18, 0.72) 100%);
+      text-align: center;
+    }
+
+    .title-kicker {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 10px;
+      text-shadow: 0 2px 10px rgba(0, 245, 212, 0.45);
+    }
+
+    .title-main {
+      font-size: clamp(36px, 6.5vw, 64px);
+      font-weight: 700;
+      line-height: 1.05;
+      margin: 0 0 10px 0;
+      letter-spacing: 0.04em;
+      background: linear-gradient(120deg, #ffffff 10%, var(--teal) 52%, var(--magenta) 92%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 4px 18px rgba(0, 245, 212, 0.35));
+    }
+
+    .title-sub {
+      font-size: clamp(14px, 2.2vw, 18px);
+      color: #dbeafe;
+      max-width: 540px;
+      line-height: 1.45;
+      margin: 0 0 24px 0;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+    }
+
+    .btn-primary {
+      min-height: 48px;
+      padding: 12px 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 245, 212, 0.8);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.9), rgba(0, 245, 212, 0.85));
+      color: #031318;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(0, 245, 212, 0.42);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      transform: translateY(-1px) scale(1.02);
+      box-shadow: 0 0 36px rgba(0, 245, 212, 0.65);
+      outline: none;
+    }
+
+    .btn-secondary {
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .btn-secondary:hover, .btn-secondary:focus-visible {
+      border-color: var(--teal);
+      background: rgba(0, 245, 212, 0.14);
+      outline: none;
+    }
+
+    .title-btn-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+
+    .title-hint {
+      font-size: 13px;
+      color: #94a3b8;
+      background: rgba(8, 14, 28, 0.72);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* Concept / Stage Clear / Upgrade Modal Card */
+    .modal-card {
+      width: min(520px, 100%);
+      max-height: 86dvh;
+      overflow-y: auto;
+      padding: 20px 22px;
+      border-color: var(--panel-border-strong);
+    }
+
+    .modal-kicker {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 4px;
+    }
+
+    .modal-title {
+      font-size: 22px;
+      font-weight: 700;
+      margin: 0 0 10px 0;
+      color: #fff;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.55;
+      color: #dbeafe;
+      margin: 0 0 14px 0;
+    }
+
+    .real-world-box {
+      background: rgba(0, 245, 212, 0.08);
+      border-left: 3px solid var(--teal);
+      padding: 10px 12px;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 16px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .real-world-box strong {
+      color: var(--teal);
+      display: block;
+      margin-bottom: 3px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .upgrade-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .upgrade-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .upgrade-item.unlocked {
+      border-color: rgba(0, 245, 212, 0.5);
+      background: rgba(0, 245, 212, 0.08);
+    }
+
+    .upgrade-info h4 {
+      margin: 0 0 3px 0;
+      font-size: 15px;
+      color: #fff;
+    }
+
+    .upgrade-info p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-dim);
+      line-height: 1.35;
+    }
+
+    .upgrade-cost {
+      font-family: 'Space Mono', monospace;
+      font-size: 11.5px;
+      color: var(--amber);
+      margin-top: 4px;
+    }
+
+    /* Mobile / Narrow Responsive Adjustments */
+    @media (max-width: 720px) {
+      #ui-layer {
+        padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+      }
+      .hud-left {
+        min-width: 170px;
+        flex: 1 1 180px;
+        padding: 8px 10px;
+      }
+      .stage-title {
+        font-size: 14px;
+      }
+      .spectra-bar {
+        padding: 6px 8px;
+        gap: 5px;
+      }
+      .stat-pill {
+        font-size: 12px;
+        padding: 2px 6px;
+      }
+      .tool-btn {
+        font-size: 12px;
+        padding: 6px 9px;
+      }
+      #hud-bottom {
+        justify-content: center;
+      }
+      #tutorial-card {
+        bottom: calc(156px + var(--safe-bottom));
+        padding: 10px 12px;
+      }
+    }
+
+    /* Short Landscape Phone Viewports (e.g. 844x390) */
+    @media (max-height: 480px) {
+      #ui-layer {
+        padding: calc(6px + var(--safe-top)) calc(10px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(10px + var(--safe-left));
+      }
+      .hud-left {
+        padding: 6px 10px;
+        gap: 3px;
+        min-width: 185px;
+      }
+      .stage-title {
+        font-size: 14px;
+      }
+      .spectra-bar {
+        padding: 5px 8px;
+        gap: 5px;
+      }
+      .stat-pill {
+        font-size: 11.5px;
+        padding: 2px 6px;
+      }
+      #hud-bottom {
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .dock-group {
+        padding: 4px 6px;
+        gap: 4px;
+        flex-wrap: nowrap;
+      }
+      .tool-btn {
+        min-height: 44px;
+        padding: 4px 8px;
+        font-size: 11.5px;
+      }
+      #tutorial-card {
+        left: auto;
+        right: calc(10px + var(--safe-right));
+        top: calc(58px + var(--safe-top));
+        bottom: auto;
+        width: min(290px, 40vw);
+        padding: 8px 11px;
+      }
+      .tut-title {
+        font-size: 14px;
+        margin-bottom: 3px;
+      }
+      .tut-body {
+        font-size: 11.5px;
+        line-height: 1.32;
+        margin-bottom: 6px;
+      }
+      .tut-step {
+        font-size: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Nebula Sculptor Simulation Canvas"></canvas>
+
+  <!-- Title Overlay (transparent over live nebula) -->
+  <div id="title-overlay">
+    <div class="title-kicker">5 Billion Years Ahead • Astronomy Orbital Sim</div>
+    <h1 class="title-main">NEBULA SCULPTOR</h1>
+    <p class="title-sub">
+      Our Sun won't go supernova—it will shed luminous carbon-and-oxygen shells around a diamond-dense White Dwarf.
+      Sculpt glowing emerald &amp; magenta planetary nebulae with magnetic winds!
+    </p>
+    <div class="title-btn-row">
+      <button id="btn-start" class="btn-primary">Begin Sculpting</button>
+      <button id="btn-quick-play" class="btn-secondary">Skip Tutorial</button>
+    </div>
+    <div id="title-control-hint" class="title-hint">Drag to sweep magnetic winds • Collect spectra • Dodge solar flares</div>
+  </div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="ui-layer" class="hidden">
+    <div id="hud-top">
+      <div class="glass-panel hud-left pointer-auto">
+        <div class="stage-header">
+          <span id="hud-stage-badge" class="stage-badge">STAGE 1 / 4</span>
+          <span id="hud-score" class="resonance-val" style="color: #fbbf24;">0 PTS</span>
+        </div>
+        <div id="hud-stage-title" class="stage-title">Ring Nebula (M57)</div>
+        <div class="resonance-row">
+          <span>Resonance Mastery</span>
+          <span id="hud-resonance-val" class="resonance-val">0% / 76%</span>
+        </div>
+        <div class="meter-track">
+          <div id="hud-resonance-fill" class="meter-fill"></div>
+          <div id="hud-resonance-target" class="meter-target" style="left: 76%;"></div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="glass-panel spectra-bar pointer-auto" aria-label="Stellar Energy and Wavelength Spectra">
+          <span class="stat-pill" title="Stellar Energy"><span class="dot dot-energy"></span><span id="hud-energy">0</span></span>
+          <span class="stat-pill" title="Ionized Oxygen [O III] 500.7 nm"><span class="dot dot-oiii"></span>O III: <span id="hud-oiii">0</span></span>
+          <span class="stat-pill" title="Hydrogen-alpha 656.3 nm"><span class="dot dot-halpha"></span>Hα: <span id="hud-halpha">0</span></span>
+          <span class="stat-pill" title="Nitrogen/Sulfur [N II]/[S II]"><span class="dot dot-nsii"></span>N II: <span id="hud-nsii">0</span></span>
+        </div>
+        <div id="alert-banner" class="hidden"></div>
+      </div>
+
+      <div class="hud-right pointer-auto">
+        <button id="btn-upgrades" class="icon-btn" title="Observatory Tools &amp; Brushes">
+          <span>Tools</span>
+          <span id="upgrade-badge" class="badge-dot hidden"></span>
+        </button>
+        <button id="btn-codex" class="icon-btn" title="Astronomy Guide">?</button>
+        <button id="btn-mute" class="icon-btn" title="Toggle Sound">SFX</button>
+      </div>
+    </div>
+
+    <div id="hud-bottom">
+      <div class="glass-panel dock-group pointer-auto" id="brush-dock" aria-label="Magnetic Sculpting Brushes">
+        <button class="tool-btn active" data-brush="sweep">Sweep</button>
+        <button class="tool-btn locked" data-brush="dipole">Dipole Pinch</button>
+        <button class="tool-btn locked" data-brush="toroidal">Toroidal Twist</button>
+        <button class="tool-btn locked" data-brush="stabilizer">Stabilizer</button>
+      </div>
+
+      <div class="glass-panel dock-group pointer-auto" id="astro-dock" aria-label="Observatory Systems">
+        <button class="tool-btn" id="btn-companion">Companion: OFF</button>
+        <button class="tool-btn locked" id="btn-filter">Filter: ALL</button>
+        <button class="tool-btn locked" id="btn-vectors">Vectors: OFF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Tutorial Card -->
+  <div id="tutorial-card" class="glass-panel pointer-auto hidden">
+    <div class="tut-header">
+      <span id="tut-step-label" class="tut-step">TUTORIAL 1 / 3</span>
+      <button id="btn-tut-skip" class="btn-secondary" style="min-height: 32px; padding: 4px 10px; font-size: 12px;">Skip</button>
+    </div>
+    <h3 id="tut-title" class="tut-title">Our Sun's Gentle Finale</h3>
+    <p id="tut-body" class="tut-body"></p>
+    <div class="tut-actions">
+      <span id="tut-progress" class="tut-step" style="color: #fbbf24;"></span>
+      <button id="btn-tut-next" class="btn-primary" style="min-height: 40px; padding: 8px 18px; font-size: 13px;">Next</button>
+    </div>
+  </div>
+
+  <!-- K-12 Concept Explanation Modal -->
+  <div id="concept-modal" class="overlay-backdrop hidden">
+    <div class="glass-panel modal-card">
+      <div id="concept-kicker" class="modal-kicker">ASTRONOMY DISCOVERY</div>
+      <h2 id="concept-title" class="modal-title"></h2>
+      <p id="concept-body" class="modal-body"></p>
+      <div class="real-world-box">
+        <strong>Real-World Space Science</strong>
+        <span id="concept-realworld"></span>
+      </div>
+      <div style="display: flex; justify-content: flex-end;">
+        <button id="btn-concept-ok" class="btn-primary">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Observatory Upgrades & Tools Modal -->
+  <div id="upgrade-modal" class="overlay-backdrop hidden">
+    <div class="glass-panel modal-card">
+      <div class="modal-kicker">OBSERVATORY LAB</div>
+      <h2 class="modal-title">Sculpting Brushes &amp; Space Tools</h2>
+      <p class="modal-body" style="font-size: 13.5px; margin-bottom: 12px;">
+        Spend Stellar Energy and collected Wavelength Spectra to unlock realistic astronomy instruments and magnetic sculpting brushes.
+      </p>
+      <div id="upgrade-list" class="upgrade-grid"></div>
+      <div style="display: flex; justify-content: flex-end;">
+        <button id="btn-upgrade-close" class="btn-secondary">Back to Nebula</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage Complete / Victory Modal -->
+  <div id="stage-modal" class="overlay-backdrop hidden">
+    <div class="glass-panel modal-card">
+      <div id="stage-modal-kicker" class="modal-kicker">NEBULA MASTERED</div>
+      <h2 id="stage-modal-title" class="modal-title"></h2>
+      <p id="stage-modal-body" class="modal-body"></p>
+      <div class="real-world-box">
+        <strong>Real Nebula Spotlight</strong>
+        <span id="stage-modal-fact"></span>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
+        <button id="btn-stage-replay" class="btn-secondary">Sculpt More</button>
+        <button id="btn-stage-next" class="btn-primary">Next Nebula</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

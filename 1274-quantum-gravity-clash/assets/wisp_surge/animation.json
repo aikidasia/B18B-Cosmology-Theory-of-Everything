@@ -1,0 +1,74 @@
+{
+  "anims": [
+    {
+      "key": "wisp_surge",
+      "type": "frame",
+      "frameRate": 24,
+      "repeat": 0,
+      "frames": [
+        {
+          "key": "wisp_surge__f000",
+          "frame": "__BASE"
+        },
+        {
+          "key": "wisp_surge__f001",
+          "frame": "__BASE"
+        },
+        {
+          "key": "wisp_surge__f002",
+          "frame": "__BASE"
+        },
+        {
+          "key": "wisp_surge__f003",
+          "frame": "__BASE"
+        },
+        {
+          "key": "wisp_surge__f004",
+          "frame": "__BASE"
+        },
+        {
+          "key": "wisp_surge__f005",
+          "frame": "__BASE"
+        },
+        {
+          "key": "wisp_surge__f006",
+          "frame": "__BASE"
+        },
+        {
+          "key": "wisp_surge__f007",
+          "frame": "__BASE"
+        },
+        {
+          "key": "wisp_surge__f008",
+          "frame": "__BASE"
+        },
+        {
+          "key": "wisp_surge__f009",
+          "frame": "__BASE"
+        },
+        {
+          "key": "wisp_surge__f010",
+          "frame": "__BASE"
+        },
+        {
+          "key": "wisp_surge__f011",
+          "frame": "__BASE"
+        }
+      ]
+    }
+  ],
+  "textureSize": [
+    256,
+    128
+  ],
+  "contentBox": [
+    48,
+    37,
+    208,
+    124
+  ],
+  "origin": [
+    0.5,
+    0.9688
+  ]
+}
