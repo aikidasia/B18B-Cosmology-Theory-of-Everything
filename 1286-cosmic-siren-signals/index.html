@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Cosmic Siren Signals</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #060916;
+      --panel-bg: rgba(10, 16, 36, 0.88);
+      --panel-border: rgba(88, 224, 255, 0.34);
+      --cyan: #48e5ff;
+      --violet: #a86bff;
+      --gold: #ffbe3b;
+      --amber: #ff8c2e;
+      --text-main: #edf6ff;
+      --text-muted: #9db7d8;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #game-canvas.dragging {
+      cursor: grabbing;
+    }
+
+    /* Overlay container */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-left: 44px; /* Clear host top-left menu on mobile/editor */
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 6px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .hud-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .hud-value.gold {
+      color: var(--gold);
+    }
+
+    .hud-btn {
+      background: rgba(15, 25, 56, 0.9);
+      border: 1px solid rgba(72, 229, 255, 0.42);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      min-height: 40px;
+      min-width: 44px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .hud-btn:hover, .hud-btn:focus-visible {
+      border-color: var(--gold);
+      background: rgba(28, 42, 86, 0.96);
+      outline: none;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Guided Tutorial & Hint Banner */
+    #guide-banner {
+      align-self: center;
+      max-width: 680px;
+      width: 100%;
+      background: rgba(9, 17, 40, 0.92);
+      border: 1px solid rgba(255, 190, 59, 0.55);
+      border-radius: 14px;
+      padding: 10px 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 190, 59, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    #guide-banner.rewind-mode {
+      border-color: rgba(168, 107, 255, 0.8);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 22px rgba(168, 107, 255, 0.35);
+    }
+
+    .guide-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 190, 59, 0.18);
+      color: var(--gold);
+      border: 1px solid rgba(255, 190, 59, 0.45);
+      white-space: nowrap;
+    }
+
+    #guide-banner.rewind-mode .guide-badge {
+      background: rgba(168, 107, 255, 0.22);
+      color: #d6b6ff;
+      border-color: rgba(168, 107, 255, 0.55);
+    }
+
+    #guide-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--text-main);
+      flex: 1;
+    }
+
+    /* Bottom Action Bar */
+    #hud-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: rgba(8, 14, 32, 0.88);
+      border: 1px solid rgba(72, 229, 255, 0.28);
+      border-radius: 16px;
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .telemetry-strip {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      min-width: 82px;
+    }
+
+    .coherence-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 150px;
+      flex: 1;
+      max-width: 240px;
+    }
+
+    .coherence-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(72, 229, 255, 0.25);
+    }
+
+    .coherence-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #48e5ff, #ffbe3b);
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #ffbe3b, #ff8c2e);
+      color: #0b1020;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      min-height: 46px;
+      padding: 10px 22px;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(255, 168, 46, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover, .primary-btn:focus-visible {
+      filter: brightness(1.08);
+      box-shadow: 0 0 24px rgba(255, 190, 59, 0.65);
+      outline: none;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .primary-btn.ready-pulse {
+      animation: goldPulse 1.3s ease-in-out infinite;
+    }
+
+    @keyframes goldPulse {
+      0%, 100% { box-shadow: 0 0 14px rgba(255, 190, 59, 0.55); transform: scale(1); }
+      50% { box-shadow: 0 0 30px rgba(255, 215, 90, 0.95); transform: scale(1.03); }
+    }
+
+    /* Fullscreen Modal Overlays (Title, Concept Dialogue, Kilonova Result, Field Guide) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 20, 0.64);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    #title-overlay {
+      background: radial-gradient(circle at 50% 42%, rgba(16, 26, 58, 0.52), rgba(4, 7, 18, 0.78));
+      backdrop-filter: blur(2px);
+    }
+
+    .modal-card {
+      background: linear-gradient(165deg, rgba(12, 20, 46, 0.96), rgba(7, 12, 28, 0.97));
+      border: 1px solid rgba(72, 229, 255, 0.45);
+      border-radius: 20px;
+      max-width: 560px;
+      width: 100%;
+      max-height: 90dvh;
+      overflow-y: auto;
+      padding: 24px 26px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.72), 0 0 32px rgba(72, 229, 255, 0.14);
+      text-align: left;
+    }
+
+    .modal-card.gold-border {
+      border-color: rgba(255, 190, 59, 0.75);
+      box-shadow: 0 16px 54px rgba(0, 0, 0, 0.78), 0 0 40px rgba(255, 190, 59, 0.25);
+    }
+
+    .title-card {
+      text-align: center;
+      max-width: 540px;
+    }
+
+    .title-eyebrow {
+      display: inline-block;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(72, 229, 255, 0.12);
+      border: 1px solid rgba(72, 229, 255, 0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .game-title {
+      margin: 0 0 10px 0;
+      font-size: clamp(30px, 5vw, 46px);
+      line-height: 1.08;
+      font-weight: 700;
+      background: linear-gradient(120deg, #ffffff 10%, #48e5ff 50%, #ffbe3b 92%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 22px rgba(72, 229, 255, 0.25);
+    }
+
+    .title-desc {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #c8dcf5;
+      margin: 0 0 18px 0;
+    }
+
+    .feature-chips {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .chip {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-main);
+    }
+
+    .chip.cyan { border-color: rgba(72, 229, 255, 0.45); color: #8af1ff; }
+    .chip.gold { border-color: rgba(255, 190, 59, 0.45); color: #ffd778; }
+    .chip.violet { border-color: rgba(168, 107, 255, 0.45); color: #d6b6ff; }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .modal-title.cyan {
+      color: var(--cyan);
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.55;
+      color: #d7e6f9;
+      margin-bottom: 16px;
+    }
+
+    .analogy-box {
+      background: rgba(72, 229, 255, 0.09);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin: 12px 0 16px 0;
+      font-size: 14px;
+      color: #c6eeff;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0 16px 0;
+    }
+
+    .metric-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .metric-card .hud-label {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .metric-big {
+      font-family: 'Space Mono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .metric-big.cyan {
+      color: var(--cyan);
+    }
+
+    .metric-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .glossary-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(72, 229, 255, 0.22);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    .glossary-item h4 {
+      margin: 0 0 4px 0;
+      font-size: 15px;
+      color: var(--gold);
+    }
+
+    .glossary-item p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #cfe0f5;
+    }
+
+    /* Mobile & Compact Viewport Adjustments */
+    @media (max-width: 720px), (max-height: 460px) {
+      #ui-layer {
+        padding: calc(6px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+      }
+      #hud-top {
+        padding-left: 42px;
+        gap: 6px;
+      }
+      .hud-pill {
+        padding: 4px 8px;
+        border-radius: 9px;
+      }
+      .hud-value {
+        font-size: 13px;
+      }
+      .hud-label {
+        font-size: 10px;
+      }
+      .hud-btn {
+        min-height: 36px;
+        font-size: 12px;
+        padding: 4px 9px;
+      }
+      #guide-banner {
+        padding: 7px 10px;
+      }
+      #guide-text {
+        font-size: 12.5px;
+      }
+      #hud-bottom {
+        padding: 7px 10px;
+        gap: 8px;
+      }
+      .telemetry-item {
+        min-width: 66px;
+      }
+      .primary-btn {
+        font-size: 14px;
+        padding: 8px 16px;
+        min-height: 44px;
+      }
+      .modal-card {
+        padding: 16px 18px;
+      }
+      .metrics-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .metric-big {
+        font-size: 15px;
+      }
+    }
+
+    @media (max-width: 440px) {
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+      .coherence-wrap {
+        min-width: 120px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Cosmic Siren Signals Observatory Oscilloscope"></canvas>
+
+  <div id="ui-layer">
+    <!-- Top HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <div>
+            <div class="hud-label">Event</div>
+            <div id="hud-event-name" class="hud-value gold">GW170817</div>
+          </div>
+        </div>
+        <div class="hud-pill">
+          <div>
+            <div class="hud-label">Score</div>
+            <div id="hud-score" class="hud-value">0</div>
+          </div>
+        </div>
+        <div class="hud-pill">
+          <div>
+            <div class="hud-label">H₀ Avg</div>
+            <div id="hud-h0" class="hud-value gold">--</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group interactive">
+        <button id="btn-guide" class="hud-btn" type="button" title="Astrophysics Field Guide">Guide</button>
+        <button id="btn-mute" class="hud-btn" type="button" title="Toggle Audio">Sound On</button>
+      </div>
+    </div>
+
+    <!-- Guided Tutorial / Rewind Hint Banner -->
+    <div id="guide-banner" class="hidden interactive">
+      <span id="guide-badge" class="guide-badge">Step 1/4</span>
+      <div id="guide-text">Drag the golden Fermi burst onto the cyan LIGO chirp peak.</div>
+    </div>
+
+    <!-- Spacer so canvas stays open in middle -->
+    <div style="flex: 1; pointer-events: none;"></div>
+
+    <!-- Bottom Control & Telemetry Deck -->
+    <div id="hud-bottom" class="hidden interactive">
+      <div class="telemetry-strip">
+        <div class="telemetry-item">
+          <span class="hud-label" id="tele-1-label">Chirp Distance</span>
+          <span class="hud-value" id="tele-1-val">40 Mpc</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="hud-label" id="tele-2-label">Time Offset</span>
+          <span class="hud-value gold" id="tele-2-val">+0.0s</span>
+        </div>
+        <div class="coherence-wrap">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="hud-label" id="coherence-label">Signal Alignment</span>
+            <span class="hud-value gold" id="coherence-pct">0%</span>
+          </div>
+          <div class="coherence-track">
+            <div id="coherence-fill" class="coherence-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-lock" class="primary-btn" type="button">Lock Signal</button>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="modal-backdrop">
+    <div class="modal-card title-card gold-border">
+      <div class="title-eyebrow">Multi-Messenger Astronomy Lab</div>
+      <h1 class="game-title">COSMIC SIREN SIGNALS</h1>
+      <p class="title-desc">
+        Unite <strong>LIGO</strong> gravitational-wave chirps, <strong>Fermi</strong> gamma-ray bursts, and
+        <strong>optical kilonova</strong> sightings to measure how fast our universe is expanding—independently of the Distance Ladder!
+      </p>
+      <div class="feature-chips">
+        <span class="chip cyan">LIGO Chirp Waves</span>
+        <span class="chip gold">Golden Kilonova</span>
+        <span class="chip violet">Hubble Expansion H₀</span>
+      </div>
+      <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+        <button id="btn-start" class="primary-btn ready-pulse" type="button">Launch Observatory</button>
+        <button id="btn-title-guide" class="hud-btn" type="button" style="min-height:46px; padding:10px 18px;">Field Guide</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Educational Concept Pop-Up Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="concept-title" class="modal-title cyan">New Discovery Concept</h2>
+        <span id="concept-tag" class="guide-badge">Observatory Brief</span>
+      </div>
+      <div id="concept-body" class="modal-body"></div>
+      <div id="concept-analogy" class="analogy-box"></div>
+      <div class="modal-actions">
+        <button id="btn-concept-ok" class="primary-btn" type="button">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kilonova Success Metrics Modal -->
+  <div id="result-modal" class="modal-backdrop hidden">
+    <div class="modal-card gold-border">
+      <div class="modal-header">
+        <h2 id="result-title" class="modal-title">Kilonova Confirmed!</h2>
+        <span id="result-event-tag" class="guide-badge">GW170817</span>
+      </div>
+      <div id="result-summary" class="modal-body"></div>
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <span class="hud-label">Alignment Accuracy</span>
+          <div id="res-accuracy" class="metric-big">98%</div>
+          <div id="res-points" class="metric-sub">+1,200 pts</div>
+        </div>
+        <div class="metric-card">
+          <span class="hud-label">True Distance (LIGO)</span>
+          <div id="res-distance" class="metric-big cyan">40 Mpc</div>
+          <div id="res-ly" class="metric-sub">130M light-years</div>
+        </div>
+        <div class="metric-card">
+          <span class="hud-label">Host-Galaxy Redshift</span>
+          <div id="res-redshift" class="metric-big cyan">z = 0.0098</div>
+          <div id="res-velocity" class="metric-sub">2,940 km/s</div>
+        </div>
+        <div class="metric-card">
+          <span class="hud-label">Expansion Rate (H₀)</span>
+          <div id="res-h0" class="metric-big">70.0 km/s/Mpc</div>
+          <div id="res-h0-avg" class="metric-sub">Avg: 70.0 km/s/Mpc</div>
+        </div>
+      </div>
+      <div id="result-science-note" class="analogy-box"></div>
+      <div class="modal-actions">
+        <button id="btn-next-event" class="primary-btn" type="button">Next Cosmic Event</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Field Guide Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title cyan">Multi-Messenger Field Guide</h2>
+        <button id="btn-glossary-close" class="hud-btn" type="button">Close</button>
+      </div>
+      <div id="glossary-list" class="glossary-list"></div>
+    </div>
+  </div>
+
+  <!-- Final Observatory Summary (Game Complete) -->
+  <div id="complete-modal" class="modal-backdrop hidden">
+    <div class="modal-card gold-border">
+      <div class="modal-header">
+        <h2 class="modal-title">Hubble Constant Measured!</h2>
+        <span class="guide-badge">Mission Complete</span>
+      </div>
+      <div id="complete-summary" class="modal-body"></div>
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <span class="hud-label">Total Score</span>
+          <div id="comp-score" class="metric-big">0</div>
+          <div id="comp-best" class="metric-sub">Best: 0</div>
+        </div>
+        <div class="metric-card">
+          <span class="hud-label">Measured H₀</span>
+          <div id="comp-h0" class="metric-big cyan">70.2 km/s/Mpc</div>
+          <div class="metric-sub">Independent of Distance Ladder</div>
+        </div>
+      </div>
+      <div class="analogy-box">
+        <strong>Real-World Science:</strong> Just like the historic August 17, 2017 GW170817 discovery, combining gravitational-wave sirens with optical telescopes lets astronomers cross-check the universe's expansion rate directly!
+      </div>
+      <div class="modal-actions">
+        <button id="btn-play-again" class="primary-btn" type="button">New Observatory Run</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

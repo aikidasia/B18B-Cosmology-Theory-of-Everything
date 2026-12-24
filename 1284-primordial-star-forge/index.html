@@ -1,0 +1,1078 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Primordial Star Forge</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Audiowide';
+      src: url('assets/fonts/Audiowide-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #040914;
+      --panel-bg: rgba(7, 17, 36, 0.84);
+      --panel-border: rgba(56, 189, 248, 0.34);
+      --cyan-bright: #38bdf8;
+      --cyan-ice: #e0f2fe;
+      --gold-accent: #fbbf24;
+      --emerald-ok: #34d399;
+      --text-main: #f0f9ff;
+      --text-dim: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, sans-serif;
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---- TITLE OVERLAY ---- */
+    #title-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.14), rgba(4, 9, 20, 0.72) 70%);
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      padding: 32px 28px;
+      border-radius: 18px;
+      background: rgba(6, 16, 36, 0.86);
+      border: 1px solid rgba(125, 211, 252, 0.42);
+      box-shadow: 0 0 48px rgba(56, 189, 248, 0.22), inset 0 0 28px rgba(56, 189, 248, 0.08);
+      backdrop-filter: blur(10px);
+    }
+
+    .title-eyebrow {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 2.2px;
+      color: var(--cyan-bright);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .title-main {
+      font-family: 'Audiowide', sans-serif;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.12;
+      margin: 0 0 12px;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(56, 189, 248, 0.65);
+    }
+
+    .title-sub {
+      font-size: 15px;
+      line-height: 1.48;
+      color: #cbd5e1;
+      margin: 0 0 24px;
+    }
+
+    .title-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.9px;
+      padding: 12px 24px;
+      min-height: 46px;
+      border-radius: 10px;
+      border: 1px solid #7dd3fc;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #031124;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-secondary {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.6px;
+      padding: 10px 16px;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      background: rgba(15, 32, 66, 0.85);
+      color: var(--cyan-ice);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(24, 52, 102, 0.95);
+      border-color: var(--cyan-bright);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* ---- ACTIVE HUD LAYER ---- */
+    #hud-layer {
+      position: absolute;
+      inset: 0;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+
+    .top-left-group, .top-right-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    .epoch-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(8px);
+    }
+
+    #epoch-code {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: var(--cyan-bright);
+      font-weight: 700;
+    }
+
+    #epoch-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .score-pill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .score-pill strong {
+      color: var(--cyan-ice);
+    }
+
+    .hud-chip-btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 8px 12px;
+      min-height: 38px;
+      border-radius: 9px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--cyan-ice);
+      cursor: pointer;
+    }
+
+    .hud-chip-btn:hover {
+      border-color: var(--cyan-bright);
+      background: rgba(14, 42, 84, 0.92);
+    }
+
+    .hud-chip-btn.muted {
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    /* Main Workspace Grid (Left Lab Console + Right Objective/Scan Column) */
+    .hud-middle {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 10px;
+      min-height: 0;
+      pointer-events: none;
+    }
+
+    /* Left Lab Mixer Console */
+    .lab-console {
+      width: 300px;
+      max-width: 100%;
+      padding: 14px 15px;
+      border-radius: 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(10px);
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .panel-title {
+      font-family: 'Audiowide', sans-serif;
+      font-size: 13px;
+      letter-spacing: 1px;
+      color: var(--cyan-bright);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+    }
+
+    .mono-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: var(--cyan-ice);
+    }
+
+    .sub-hint {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    input[type='range'] {
+      width: 100%;
+      accent-color: #38bdf8;
+      height: 24px;
+      cursor: pointer;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      padding: 8px;
+      border-radius: 10px;
+      background: rgba(3, 10, 24, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+    }
+
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .stat-num {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan-ice);
+    }
+
+    .class-banner {
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(14, 165, 233, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .stability-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stability-track {
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(15, 23, 42, 0.9);
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    #stability-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+      transition: width 0.15s ease;
+    }
+
+    #stability-fill.warn {
+      background: linear-gradient(90deg, #ea580c, #facc15);
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .action-grid .btn-primary,
+    .action-grid .btn-secondary {
+      font-size: 12px;
+      padding: 9px 10px;
+      min-height: 44px;
+    }
+
+    .alert-pulse {
+      border-color: #38bdf8 !important;
+      background: rgba(14, 165, 233, 0.35) !important;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.7);
+      animation: pulseGlow 0.9s infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+
+    /* Right Column: Mission Objective & Habitable Scan */
+    .right-column {
+      width: 265px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .info-card {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+    }
+
+    .info-card-title {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--cyan-bright);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    #objective-body {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.42;
+      color: #e2e8f0;
+    }
+
+    #scan-result-card.habitable {
+      border-color: rgba(52, 211, 153, 0.65);
+      box-shadow: 0 0 24px rgba(52, 211, 153, 0.18);
+    }
+
+    .scan-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      margin-bottom: 8px;
+    }
+
+    .scan-badge {
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 700;
+    }
+
+    .scan-badge.ok {
+      background: rgba(52, 211, 153, 0.22);
+      color: #6ee7b7;
+    }
+
+    .scan-badge.hot {
+      background: rgba(249, 115, 22, 0.22);
+      color: #fdba74;
+    }
+
+    .scan-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .scan-grid small {
+      display: block;
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    .scan-grid strong {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: #fff;
+    }
+
+    .scan-verdict {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.38;
+      color: #cbd5e1;
+    }
+
+    /* Shockwave Alert Banner */
+    #shockwave-banner {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 16px;
+      border-radius: 99px;
+      background: rgba(2, 132, 199, 0.92);
+      border: 1px solid #bae6fd;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.6px;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.7);
+      pointer-events: none;
+      z-index: 25;
+      white-space: nowrap;
+    }
+
+    /* Interactive Tutorial Card */
+    #tutorial-card {
+      align-self: center;
+      max-width: 560px;
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: rgba(8, 24, 52, 0.93);
+      border: 1px solid rgba(125, 211, 252, 0.65);
+      box-shadow: 0 0 26px rgba(56, 189, 248, 0.28);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    #tutorial-title {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: var(--cyan-bright);
+      margin-bottom: 3px;
+    }
+
+    #tutorial-text {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.38;
+      color: #f0f9ff;
+    }
+
+    /* Clickable Vocabulary Links */
+    .vocab-link {
+      color: #7dd3fc;
+      text-decoration: underline dotted #38bdf8;
+      text-underline-offset: 3px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      font: inherit;
+    }
+
+    .vocab-link.stat-label {
+      font-size: 11px;
+    }
+
+    .vocab-link:hover {
+      color: #ffffff;
+    }
+
+    .action-ready {
+      border-color: #7dd3fc !important;
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.72), rgba(56, 189, 248, 0.55)) !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.38);
+    }
+
+    /* Vocab Popover */
+    #vocab-popover {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      max-width: 340px;
+      width: calc(100vw - 32px);
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(5, 16, 38, 0.96);
+      border: 1px solid #38bdf8;
+      box-shadow: 0 10px 36px rgba(0, 0, 0, 0.65);
+      pointer-events: auto;
+      z-index: 50;
+    }
+
+    .vocab-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    #vocab-term {
+      font-weight: 700;
+      font-size: 16px;
+      color: #ffffff;
+    }
+
+    #vocab-tag {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--cyan-bright);
+    }
+
+    #vocab-def {
+      margin: 0 0 8px;
+      font-size: 13px;
+      line-height: 1.42;
+      color: #e2e8f0;
+    }
+
+    .vocab-analogy-box {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.12);
+      font-size: 12px;
+      line-height: 1.38;
+      color: #bae6fd;
+    }
+
+    /* Modals (Wizard & Full Glossary) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 16, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      pointer-events: auto;
+      z-index: 40;
+    }
+
+    .modal-card {
+      max-width: 540px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      padding: 22px 24px;
+      border-radius: 16px;
+      background: rgba(7, 19, 42, 0.96);
+      border: 1px solid rgba(125, 211, 252, 0.5);
+      box-shadow: 0 0 42px rgba(56, 189, 248, 0.25);
+    }
+
+    .wizard-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      color: var(--cyan-bright);
+      margin-bottom: 6px;
+    }
+
+    .modal-card h2 {
+      font-family: 'Audiowide', sans-serif;
+      font-size: 22px;
+      margin: 0 0 10px;
+      color: #ffffff;
+    }
+
+    .wizard-lead {
+      font-size: 15px;
+      line-height: 1.45;
+      color: #e0f2fe;
+      margin: 0 0 12px;
+    }
+
+    .wizard-bullets {
+      margin: 0 0 14px;
+      padding-left: 18px;
+      color: #cbd5e1;
+      font-size: 14px;
+      line-height: 1.48;
+    }
+
+    .wizard-bullets li {
+      margin-bottom: 6px;
+    }
+
+    .wizard-note {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.12);
+      border-left: 3px solid var(--cyan-bright);
+      font-size: 13px;
+      line-height: 1.42;
+      color: #bae6fd;
+      margin-bottom: 18px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .glossary-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(15, 32, 66, 0.6);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      margin-bottom: 10px;
+    }
+
+    .glossary-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .glossary-term {
+      font-weight: 700;
+      color: #ffffff;
+      font-size: 14px;
+    }
+
+    .glossary-tag {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--cyan-bright);
+    }
+
+    .glossary-def, .glossary-analogy {
+      margin: 0 0 4px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: #cbd5e1;
+    }
+
+    .glossary-analogy {
+      color: #bae6fd;
+      margin-bottom: 0;
+    }
+
+    /* ---- RESPONSIVE: EDITOR PANE & MOBILE ---- */
+    @media (max-width: 959px) {
+      .lab-console {
+        width: 268px;
+        padding: 11px 12px;
+        gap: 8px;
+      }
+      .right-column {
+        width: 215px;
+      }
+    }
+
+    /* Portrait Phone */
+    @media (max-width: 679px) and (orientation: portrait) {
+      #hud-layer {
+        padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)) 10px;
+      }
+      .top-bar {
+        padding-left: 44px; /* Clear top-left host menu on phones */
+      }
+      .score-pill {
+        display: none;
+      }
+      .hud-middle {
+        flex-direction: column-reverse;
+        justify-content: flex-start;
+        align-items: stretch;
+        margin-top: auto;
+        gap: 8px;
+      }
+      .lab-console {
+        width: 100%;
+        padding: 10px 12px;
+        gap: 7px;
+      }
+      .right-column {
+        width: 100%;
+      }
+      #objective-card {
+        display: none;
+      }
+      #tutorial-card {
+        display: none;
+      }
+    }
+
+    .modal-open {
+      visibility: hidden;
+    }
+
+    /* Landscape Phone */
+    @media (max-height: 499px) and (orientation: landscape) {
+      #hud-layer {
+        padding: 6px 10px 6px 10px;
+      }
+      .top-bar {
+        padding-left: 44px;
+      }
+      .epoch-pill, .score-pill {
+        padding: 4px 9px;
+        font-size: 11px;
+      }
+      .hud-chip-btn {
+        min-height: 30px;
+        padding: 4px 9px;
+        font-size: 11px;
+      }
+      .hud-middle {
+        margin-top: 5px;
+      }
+      .lab-console {
+        width: 260px;
+        padding: 6px 9px;
+        gap: 4px;
+        max-height: calc(100dvh - 50px);
+        overflow-y: auto;
+      }
+      .panel-title {
+        font-size: 11px;
+      }
+      .slider-head {
+        font-size: 11px;
+      }
+      input[type='range'] {
+        height: 18px;
+      }
+      .telemetry-grid {
+        padding: 4px 6px;
+        gap: 3px;
+      }
+      .stat-num {
+        font-size: 11px;
+      }
+      .action-grid {
+        gap: 5px;
+      }
+      .action-grid .btn-primary,
+      .action-grid .btn-secondary {
+        min-height: 34px;
+        padding: 5px 6px;
+        font-size: 11px;
+      }
+      .class-banner, .sub-hint, .stability-row {
+        display: none;
+      }
+      .right-column {
+        display: none;
+      }
+      #tutorial-card {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Title Screen Overlay -->
+    <div id="title-overlay">
+      <div class="title-card">
+        <div class="title-eyebrow">13.6 BILLION YEARS AGO · ASTROPHYSICS LAB</div>
+        <h1 class="title-main">PRIMORDIAL STAR FORGE</h1>
+        <p class="title-sub">
+          Seed the universe's very first heavy elements. Adjust primordial gas
+          <button class="vocab-link" data-term="metallicity" type="button">Metallicity (Z)</button>
+          from <strong>0 → 0.02</strong> to transform 200-solar-mass
+          <button class="vocab-link" data-term="population_iii" type="button">Population III</button>
+          Blue Titans into long-lived Sun-like stars with habitable worlds.
+        </p>
+        <div class="title-actions">
+          <button id="btn-start" class="btn-primary" type="button" disabled>BEGIN COSMIC DAWN</button>
+          <button id="btn-continue" class="btn-secondary hidden" type="button" disabled>CONTINUE EPOCH</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Gameplay HUD -->
+    <div id="hud-layer" class="hidden">
+      <div class="top-bar">
+        <div class="top-left-group">
+          <div class="epoch-pill">
+            <span id="epoch-code">EPOCH I</span>
+            <span id="epoch-name">Cosmic Dawn</span>
+          </div>
+          <div class="score-pill">
+            <span>SCORE <strong id="score-val">0</strong></span>
+            <span>STARS <strong id="stars-val">0</strong></span>
+          </div>
+        </div>
+        <div class="top-right-group">
+          <button id="btn-glossary" class="hud-chip-btn" type="button">GLOSSARY</button>
+          <button id="btn-replay-tutorial" class="hud-chip-btn" type="button">GUIDE</button>
+          <button id="btn-mute" class="hud-chip-btn" type="button">SOUND: ON</button>
+        </div>
+      </div>
+
+      <div id="shockwave-banner" class="hidden">
+        ELECTRIC SHOCKWAVE INCOMING — STABILIZE CLOUD OR IGNITE!
+      </div>
+
+      <div class="hud-middle">
+        <!-- Left Lab Mixer Console -->
+        <aside class="lab-console">
+          <div class="panel-title">
+            <span>LAB MIXER</span>
+            <button class="vocab-link" data-term="nuclear_fusion" type="button" style="font-family: 'Chakra Petch', sans-serif; font-size: 11px;">Fusion?</button>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-head">
+              <button class="vocab-link" data-term="metallicity" type="button">Metallicity (Z)</button>
+              <span id="z-value" class="mono-val">Z = 0.0000</span>
+            </div>
+            <input id="metallicity-slider" type="range" min="0" max="0.02" step="0.0005" value="0" aria-label="Metallicity Z">
+            <div id="z-cap-hint" class="sub-hint">Pristine Z = 0</div>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-head">
+              <button class="vocab-link" data-term="hydrogen_helium" type="button">H / He Ratio</button>
+              <span id="h-value" class="mono-val">75% H / 25% He</span>
+            </div>
+            <input id="hydrogen-slider" type="range" min="0.60" max="0.85" step="0.005" value="0.75" aria-label="Hydrogen Helium Ratio">
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="stat-box">
+              <span class="stat-label">Cloud Temp</span>
+              <span id="stat-temp" class="stat-num">310 K</span>
+            </div>
+            <div class="stat-box">
+              <button class="vocab-link stat-label" data-term="cooling_efficiency" type="button" style="text-align:left;">Cooling Eff.</button>
+              <span id="stat-cooling" class="stat-num">6%</span>
+            </div>
+            <div class="stat-box">
+              <button class="vocab-link stat-label" data-term="solar_mass" type="button" style="text-align:left;">Star Mass</button>
+              <span id="stat-mass" class="stat-num">200.0 M☉</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Lifespan</span>
+              <span id="stat-life" class="stat-num">2.7 Myr</span>
+            </div>
+          </div>
+
+          <div id="stat-class" class="class-banner">Pop III Blue Titan (O-Hypergiant)</div>
+
+          <div class="stability-row">
+            <div class="slider-head">
+              <button class="vocab-link" data-term="shockwave" type="button" style="font-size:12px;">Cloud Stability</button>
+              <span id="stability-val" class="mono-val">100%</span>
+            </div>
+            <div class="stability-track">
+              <div id="stability-fill"></div>
+            </div>
+          </div>
+
+          <div class="action-grid">
+            <button id="btn-ignite" class="btn-primary" type="button">IGNITE STAR</button>
+            <button id="btn-stabilize" class="btn-secondary" type="button">STABILIZE</button>
+            <button id="btn-scan" class="btn-secondary" type="button">SCAN ZONE</button>
+            <button id="btn-seed" class="btn-secondary" type="button">SEED NEBULA</button>
+          </div>
+        </aside>
+
+        <!-- Right Objective & Scan Column -->
+        <aside class="right-column">
+          <div id="objective-card" class="info-card">
+            <div class="info-card-title">EPOCH MISSION</div>
+            <p id="objective-body"></p>
+          </div>
+
+          <div id="scan-result-card" class="info-card hidden"></div>
+        </aside>
+      </div>
+
+      <!-- Interactive Onboarding Tutorial Banner -->
+      <div id="tutorial-card" class="hidden">
+        <div>
+          <div id="tutorial-title">Step 1 of 4</div>
+          <p id="tutorial-text"></p>
+        </div>
+        <button id="btn-skip-tutorial" class="hud-chip-btn" type="button">SKIP</button>
+      </div>
+    </div>
+
+    <!-- Step-Up System Wizard Modal -->
+    <div id="wizard-backdrop" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div id="wizard-badge" class="wizard-badge">EPOCH I</div>
+        <h2 id="wizard-title">Cosmic Dawn</h2>
+        <p id="wizard-lead" class="wizard-lead"></p>
+        <ul id="wizard-bullets" class="wizard-bullets"></ul>
+        <div id="wizard-note" class="wizard-note"></div>
+        <div class="modal-footer">
+          <button id="btn-wizard-cta" class="btn-primary" type="button">Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Accessible Vocabulary Glossary Modal -->
+    <div id="glossary-backdrop" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="wizard-badge">K–12 ASTROPHYSICS VOCABULARY</div>
+        <h2>Cosmic Field Glossary</h2>
+        <div id="glossary-list"></div>
+        <div class="modal-footer">
+          <button id="btn-close-glossary" class="btn-primary" type="button">Close Glossary</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inline Plain-Language Definition Popover -->
+    <div id="vocab-popover" class="hidden">
+      <div class="vocab-head">
+        <div>
+          <div id="vocab-term">Metallicity (Z)</div>
+          <div id="vocab-tag">Heavy-Element Fraction</div>
+        </div>
+        <button id="btn-close-vocab" class="hud-chip-btn" type="button">✕</button>
+      </div>
+      <p id="vocab-def"></p>
+      <div class="vocab-analogy-box">
+        <strong>Everyday Analogy:</strong> <span id="vocab-analogy"></span>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>The Dark Sky Paradox — Olbers' Paradox Simulator</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --font-display: 'Spectral', Georgia, serif;
+      --font-body: 'Varela Round', system-ui, -apple-system, sans-serif;
+      --gold: #f5cf74;
+      --gold-bright: #ffe8a3;
+      --gold-dim: rgba(245, 207, 116, 0.35);
+      --midnight: rgba(9, 14, 34, 0.84);
+      --midnight-solid: #0a1026;
+      --midnight-border: rgba(245, 207, 116, 0.34);
+      --text-main: #f7f3e8;
+      --text-soft: #cfd8ec;
+      --accent-cyan: #7fd4ff;
+      --accent-amber: #ff9d52;
+      --accent-emerald: #7ef0b5;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #050816;
+      color: var(--text-main);
+      font-family: var(--font-body);
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-root canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Full-viewport HUD overlay (pointer-events pass through to sky-dome) */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==================== TITLE SCREEN OVERLAY ==================== */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(12, 16, 38, 0.42) 0%, rgba(5, 8, 22, 0.78) 100%);
+      backdrop-filter: blur(2px);
+      pointer-events: auto;
+      transition: opacity 0.45s ease;
+    }
+
+    #title-overlay.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title-card {
+      width: min(520px, 94vw);
+      background: linear-gradient(180deg, rgba(13, 19, 44, 0.90) 0%, rgba(8, 12, 28, 0.94) 100%);
+      border: 1.5px solid rgba(245, 207, 116, 0.55);
+      border-radius: 22px;
+      padding: 26px 28px 24px;
+      text-align: center;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(245, 207, 116, 0.16);
+      position: relative;
+    }
+
+    .title-emblem {
+      width: 82px;
+      height: 82px;
+      margin: 0 auto 10px;
+      display: block;
+      filter: drop-shadow(0 0 16px rgba(245, 207, 116, 0.55));
+      animation: floatEmblem 4.2s ease-in-out infinite;
+    }
+
+    @keyframes floatEmblem {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(3deg); }
+    }
+
+    .title-eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .title-heading {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 5vw, 42px);
+      line-height: 1.12;
+      margin: 0 0 10px;
+      color: #fff8e2;
+      text-shadow: 0 2px 16px rgba(245, 207, 116, 0.38);
+    }
+
+    .title-subtitle {
+      font-size: clamp(14px, 2.2vw, 16px);
+      line-height: 1.5;
+      color: var(--text-soft);
+      margin: 0 auto 20px;
+      max-width: 420px;
+    }
+
+    .btn-primary {
+      font-family: var(--font-body);
+      font-size: 17px;
+      font-weight: 700;
+      color: #141008;
+      background: linear-gradient(135deg, #ffe79e 0%, #f0b84b 100%);
+      border: 1.5px solid #fff3cc;
+      border-radius: 999px;
+      padding: 13px 32px;
+      min-height: 48px;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(240, 184, 75, 0.42);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(240, 184, 75, 0.58);
+      filter: brightness(1.05);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .title-hint {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: rgba(207, 216, 236, 0.78);
+    }
+
+    /* ==================== TOP HUD BAR ==================== */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding-left: 52px; /* clear top-left host Play button safe zone */
+    }
+
+    .sky-status-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .sky-badge {
+      background: var(--midnight);
+      border: 1px solid var(--midnight-border);
+      border-radius: 14px;
+      padding: 8px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .sky-badge.solved {
+      border-color: rgba(126, 240, 181, 0.78);
+      box-shadow: 0 6px 24px rgba(126, 240, 181, 0.25);
+    }
+
+    .sky-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: #ffe89e;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .sky-badge-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .sky-badge-label {
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .sky-badge-name {
+      font-family: var(--font-display);
+      font-size: clamp(15px, 2vw, 18px);
+      color: #fff8e6;
+      white-space: normal;
+    }
+
+    .discovery-pill {
+      background: var(--midnight);
+      border: 1px solid var(--midnight-border);
+      color: var(--gold-bright);
+      border-radius: 999px;
+      padding: 8px 14px;
+      min-height: 44px;
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(8px);
+      transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .discovery-pill:hover {
+      border-color: var(--gold);
+      background: rgba(18, 26, 56, 0.92);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hud-btn {
+      background: var(--midnight);
+      border: 1px solid var(--midnight-border);
+      color: var(--text-main);
+      border-radius: 12px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 13px;
+      font-family: var(--font-body);
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      backdrop-filter: blur(8px);
+      transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--gold);
+      background: rgba(20, 29, 62, 0.92);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* ==================== MIDDLE ROW: METER PANEL & SIGHTLINE TOAST ==================== */
+    #middle-row {
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-start;
+      flex: 1;
+      padding: 10px 0;
+      position: relative;
+    }
+
+    #meter-panel {
+      width: min(290px, 44vw);
+      background: var(--midnight);
+      border: 1px solid var(--midnight-border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      backdrop-filter: blur(9px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .meter-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .meter-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+    }
+
+    .meter-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff9ea;
+    }
+
+    .meter-track {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ffce66, #fff7d6);
+      transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1), background 0.55s ease;
+    }
+
+    .meter-desc {
+      font-size: 12px;
+      line-height: 1.3;
+      color: var(--text-soft);
+    }
+
+    .wave-box {
+      height: 26px;
+      border-radius: 8px;
+      background: rgba(5, 9, 24, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      padding: 0 6px;
+    }
+
+    .wave-svg {
+      width: 100%;
+      height: 22px;
+      display: block;
+    }
+
+    /* Sightline floating toast */
+    #sightline-toast {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -135%);
+      background: rgba(10, 15, 36, 0.90);
+      border: 1px solid rgba(245, 207, 116, 0.55);
+      color: #fff8e4;
+      font-size: 13.5px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      max-width: min(340px, 84vw);
+      text-align: center;
+      z-index: 14;
+    }
+
+    #sightline-toast.visible {
+      opacity: 1;
+    }
+
+    /* Solved Banner (brief celebratory ribbon) */
+    #solved-banner {
+      position: fixed;
+      left: 50%;
+      top: calc(70px + var(--safe-top));
+      transform: translateX(-50%) scale(0.95);
+      background: linear-gradient(135deg, rgba(14, 24, 58, 0.94), rgba(22, 39, 76, 0.94));
+      border: 1.5px solid var(--gold);
+      border-radius: 999px;
+      padding: 9px 22px;
+      color: #fff6d1;
+      font-family: var(--font-display);
+      font-size: clamp(16px, 2.4vw, 21px);
+      box-shadow: 0 10px 32px rgba(245, 207, 116, 0.3);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      z-index: 16;
+      white-space: nowrap;
+    }
+
+    #solved-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* ==================== BOTTOM CONTROLS DOCK ==================== */
+    #controls-dock {
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      gap: 12px;
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .control-card {
+      flex: 1;
+      min-width: 0;
+      background: var(--midnight);
+      border: 1.5px solid var(--midnight-border);
+      border-radius: 18px;
+      padding: 11px 14px 12px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .control-card.tour-highlight {
+      border-color: #ffe699;
+      box-shadow: 0 0 0 3px rgba(255, 230, 153, 0.45), 0 0 32px rgba(245, 207, 116, 0.55);
+    }
+
+    .control-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .control-label {
+      font-family: var(--font-display);
+      font-size: clamp(15px, 1.9vw, 18px);
+      color: #fff6dc;
+    }
+
+    .control-key-hint {
+      font-size: 11px;
+      color: rgba(207, 216, 236, 0.72);
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .toggle-track {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      background: rgba(4, 7, 18, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 4px;
+    }
+
+    .toggle-opt {
+      font-family: var(--font-body);
+      font-size: clamp(13px, 1.6vw, 14.5px);
+      min-height: 44px;
+      border: none;
+      border-radius: 9px;
+      padding: 6px 8px;
+      background: transparent;
+      color: var(--text-soft);
+      cursor: pointer;
+      transition: background 0.22s ease, color 0.22s ease, transform 0.1s ease, box-shadow 0.22s ease;
+      white-space: normal;
+      line-height: 1.18;
+    }
+
+    .toggle-opt:active {
+      transform: scale(0.97);
+    }
+
+    .toggle-opt.active {
+      background: linear-gradient(135deg, #ffe394 0%, #eab248 100%);
+      color: #161108;
+      font-weight: 700;
+      box-shadow: 0 3px 12px rgba(245, 207, 116, 0.35);
+    }
+
+    .toggle-opt.active.cosmic-on {
+      background: linear-gradient(135deg, #7fd4ff 0%, #5899f5 100%);
+      color: #071226;
+      box-shadow: 0 3px 14px rgba(127, 212, 255, 0.38);
+    }
+
+    .control-caption {
+      font-size: 12px;
+      color: var(--text-soft);
+      line-height: 1.25;
+    }
+
+    /* ==================== INTERACTIVE TUTORIAL TOUR ==================== */
+    #tour-spotlight {
+      position: fixed;
+      z-index: 22;
+      pointer-events: none;
+      border-radius: 20px;
+      border: 2.5px solid #ffe89e;
+      box-shadow: 0 0 0 9999px rgba(4, 7, 20, 0.56), 0 0 28px rgba(255, 232, 158, 0.7);
+      transition: top 0.35s ease, left 0.35s ease, width 0.35s ease, height 0.35s ease, opacity 0.25s ease;
+    }
+
+    #tour-coach {
+      position: fixed;
+      z-index: 25;
+      width: min(390px, 90vw);
+      background: linear-gradient(180deg, rgba(14, 21, 48, 0.96) 0%, rgba(9, 13, 30, 0.98) 100%);
+      border: 1.5px solid var(--gold);
+      border-radius: 18px;
+      padding: 16px 18px 15px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65), 0 0 26px rgba(245, 207, 116, 0.24);
+      pointer-events: auto;
+      transition: top 0.32s ease, left 0.32s ease, opacity 0.25s ease;
+    }
+
+    .tour-step-tag {
+      font-size: 11.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+
+    .tour-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      margin: 0 0 6px;
+      color: #fff8e3;
+    }
+
+    .tour-body {
+      font-size: 14px;
+      line-height: 1.48;
+      color: var(--text-soft);
+      margin: 0 0 14px;
+    }
+
+    .tour-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--text-soft);
+      border-radius: 999px;
+      padding: 8px 15px;
+      min-height: 44px;
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+    }
+
+    .btn-tour-next {
+      background: linear-gradient(135deg, #ffe79e 0%, #f0b84b 100%);
+      border: 1px solid #fff3cc;
+      color: #161108;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 8px 20px;
+      min-height: 44px;
+      font-family: var(--font-body);
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    /* ==================== POP-UP EXPLANATION & GLOSSARY MODALS ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 28;
+      background: rgba(4, 7, 20, 0.62);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(500px, 94vw);
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(15, 23, 52, 0.96) 0%, rgba(9, 13, 31, 0.98) 100%);
+      border: 1.5px solid rgba(245, 207, 116, 0.58);
+      border-radius: 20px;
+      padding: 22px 24px 20px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), 0 0 34px rgba(245, 207, 116, 0.18);
+    }
+
+    .modal-card.solved-card {
+      border-color: rgba(126, 240, 181, 0.8);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), 0 0 42px rgba(126, 240, 181, 0.25);
+    }
+
+    .modal-eyebrow {
+      font-size: 11.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 5px;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: clamp(21px, 3.4vw, 27px);
+      margin: 0 0 10px;
+      color: #fff8e4;
+      line-height: 1.18;
+    }
+
+    .modal-body {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--text-soft);
+      margin: 0 0 14px;
+    }
+
+    .vocab-callout {
+      background: rgba(245, 207, 116, 0.10);
+      border-left: 3.5px solid var(--gold);
+      border-radius: 0 12px 12px 0;
+      padding: 11px 14px;
+      margin-bottom: 16px;
+    }
+
+    .vocab-term {
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-bright);
+      margin-bottom: 4px;
+    }
+
+    .vocab-def {
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: #f3efe4;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .notes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 10px 0 16px;
+    }
+
+    .note-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 11px 13px;
+    }
+
+    .note-item.locked {
+      opacity: 0.58;
+    }
+
+    .note-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .note-item-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: #fff6dc;
+    }
+
+    .note-item-tag {
+      font-size: 11.5px;
+      color: var(--gold);
+    }
+
+    .note-item-desc {
+      font-size: 13px;
+      line-height: 1.44;
+      color: var(--text-soft);
+    }
+
+    /* ==================== RESPONSIVE LAYOUTS ==================== */
+    @media (pointer: coarse) {
+      .control-key-hint {
+        display: none;
+      }
+    }
+
+    /* Portrait Phone (e.g. 390x844) */
+    @media (max-width: 640px) {
+      #ui-layer {
+        padding: calc(10px + var(--safe-top)) calc(10px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(10px + var(--safe-left));
+      }
+      #top-hud {
+        padding-left: 48px;
+        flex-wrap: wrap;
+      }
+      .sky-badge {
+        padding: 6px 10px;
+      }
+      .discovery-pill {
+        padding: 6px 11px;
+        font-size: 13px;
+      }
+      #middle-row {
+        justify-content: center;
+        align-items: flex-start;
+        padding: 8px 0;
+      }
+      #meter-panel {
+        width: min(360px, 94vw);
+        padding: 10px 12px;
+        gap: 8px;
+      }
+      #controls-dock {
+        flex-direction: column;
+        gap: 8px;
+      }
+      .control-card {
+        padding: 9px 11px 10px;
+      }
+      .hud-btn-label {
+        display: none;
+      }
+    }
+
+    /* Short Landscape Phone (e.g. 844x390) */
+    @media (max-height: 460px) {
+      #ui-layer {
+        padding: calc(6px + var(--safe-top)) calc(12px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(12px + var(--safe-left));
+      }
+      #top-hud {
+        padding-left: 48px;
+      }
+      .sky-badge {
+        padding: 5px 11px;
+      }
+      .sky-badge-name {
+        font-size: 14px;
+      }
+      #middle-row {
+        padding: 4px 0;
+      }
+      #meter-panel {
+        width: 245px;
+        padding: 8px 11px;
+        gap: 6px;
+      }
+      .meter-desc {
+        display: none;
+      }
+      .wave-box {
+        height: 20px;
+      }
+      #controls-dock {
+        gap: 10px;
+      }
+      .control-card {
+        padding: 7px 10px;
+        gap: 4px;
+      }
+      .control-caption {
+        display: none;
+      }
+      .toggle-opt {
+        min-height: 38px;
+        padding: 4px 6px;
+        font-size: 12.5px;
+      }
+      .title-card {
+        padding: 16px 22px;
+      }
+      .title-emblem {
+        width: 56px;
+        height: 56px;
+        margin-bottom: 6px;
+      }
+      .title-subtitle {
+        margin-bottom: 12px;
+      }
+      #tour-coach {
+        padding: 11px 14px 10px;
+        width: min(350px, 84vw);
+      }
+      .tour-title {
+        font-size: 16.5px;
+        margin-bottom: 4px;
+      }
+      .tour-body {
+        font-size: 12.5px;
+        line-height: 1.38;
+        margin-bottom: 9px;
+      }
+      .btn-ghost, .btn-tour-next {
+        min-height: 36px;
+        padding: 6px 14px;
+        font-size: 13px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <!-- Title Screen Overlay (over live animated sky-dome) -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <img class="title-emblem" src="assets/sprites/observatory_emblem.png" alt="Observatory Star Compass">
+      <div class="title-eyebrow">Cosmic Observatory Simulator</div>
+      <h1 class="title-heading">The Dark Sky Paradox</h1>
+      <p class="title-subtitle">
+        If the universe is packed with countless stars, why isn't the night sky blazing as bright as the Sun? Step into the observatory to solve Olbers' Paradox!
+      </p>
+      <button id="btn-start" class="btn-primary" type="button" disabled>Loading Sky Dome…</button>
+      <div id="title-hint" class="title-hint">Interactive K–12 Astronomy Exploration</div>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD Overlay -->
+  <div id="ui-layer" class="hidden">
+    <!-- Top Bar -->
+    <div id="top-hud">
+      <div class="sky-status-group interactive">
+        <div id="sky-badge" class="sky-badge">
+          <span id="sky-dot" class="sky-dot"></span>
+          <div class="sky-badge-text">
+            <span class="sky-badge-label">Current Sky</span>
+            <span id="sky-badge-name" class="sky-badge-name">Blinding Infinite Sky</span>
+          </div>
+        </div>
+        <button id="btn-discoveries" class="discovery-pill" type="button" title="Open Cosmic Field Notes">
+          <span>★</span>
+          <span id="discovery-count">1 / 4 Skies</span>
+        </button>
+      </div>
+
+      <div class="top-actions interactive">
+        <button id="btn-tour" class="hud-btn" type="button" title="Replay Step-by-Step Tour" aria-label="Replay Tutorial Tour">
+          <span>?</span><span class="hud-btn-label">Tour</span>
+        </button>
+        <button id="btn-mute" class="hud-btn" type="button" title="Mute or Unmute Audio" aria-label="Toggle Audio">
+          <span id="mute-icon">♪</span><span class="hud-btn-label" id="mute-label">Sound On</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Middle Row: Light-Travel & Redshift Meter -->
+    <div id="middle-row">
+      <div id="meter-panel" class="interactive" aria-label="Light-Travel and Redshift Meter">
+        <div class="meter-block">
+          <div class="meter-header">
+            <span class="meter-title">Starlight on Earth</span>
+            <span id="meter-light-val" class="meter-value">100% — Blinding</span>
+          </div>
+          <div class="meter-track">
+            <div id="meter-light-fill" class="meter-fill"></div>
+          </div>
+          <div id="meter-light-desc" class="meter-desc">Every line of sight ends on a blazing star!</div>
+        </div>
+
+        <div class="meter-block">
+          <div class="meter-header">
+            <span class="meter-title">Redshift Stretch</span>
+            <span id="meter-redshift-val" class="meter-value">Unstretched</span>
+          </div>
+          <div class="wave-box">
+            <svg class="wave-svg" viewBox="0 0 240 22" preserveAspectRatio="none" aria-hidden="true">
+              <path id="redshift-wave-path" d="" fill="none" stroke="#fff3c4" stroke-width="2.4" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div id="meter-redshift-desc" class="meter-desc">Visible light waves arrive at full strength.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Tactile Toggle Controls -->
+    <div id="controls-dock" class="interactive">
+      <div id="card-age" class="control-card">
+        <div class="control-top">
+          <span class="control-label">1. Universe Age</span>
+          <span class="control-key-hint">Key: 1</span>
+        </div>
+        <div class="toggle-track" role="group" aria-label="Universe Age Toggle">
+          <button id="btn-age-infinite" class="toggle-opt active" type="button">Infinite</button>
+          <button id="btn-age-finite" class="toggle-opt" type="button">13.8 Billion Years</button>
+        </div>
+        <div id="caption-age" class="control-caption">Eternal cosmos — starlight from everywhere has already arrived.</div>
+      </div>
+
+      <div id="card-expansion" class="control-card">
+        <div class="control-top">
+          <span class="control-label">2. Cosmic Expansion</span>
+          <span class="control-key-hint">Key: 2</span>
+        </div>
+        <div class="toggle-track" role="group" aria-label="Cosmic Expansion Toggle">
+          <button id="btn-exp-static" class="toggle-opt active" type="button">Off (Static)</button>
+          <button id="btn-exp-expanding" class="toggle-opt" type="button">On (Expanding)</button>
+        </div>
+        <div id="caption-expansion" class="control-caption">Space stays still — light waves travel without stretching.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Sightline Feedback & Solved Banner -->
+  <div id="sightline-toast" role="status" aria-live="polite"></div>
+  <div id="solved-banner" role="status" aria-live="polite">✦ Paradox Solved! Real Starry Midnight ✦</div>
+
+  <!-- Interactive Tutorial Tour Spotlight & Coach Card -->
+  <div id="tour-spotlight" class="hidden"></div>
+  <div id="tour-coach" class="hidden" role="dialog" aria-label="Tutorial Tour">
+    <div id="tour-step-tag" class="tour-step-tag">Step 1 of 4</div>
+    <h2 id="tour-title" class="tour-title">Why Is the Sky Blazing?</h2>
+    <p id="tour-body" class="tour-body"></p>
+    <div class="tour-actions">
+      <button id="btn-tour-skip" class="btn-ghost" type="button">Skip Tour</button>
+      <button id="btn-tour-next" class="btn-tour-next" type="button">Next →</button>
+    </div>
+  </div>
+
+  <!-- Pop-up Discovery Explanation Modal -->
+  <div id="explanation-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Cosmic Discovery">
+    <div id="explanation-card" class="modal-card">
+      <div id="exp-eyebrow" class="modal-eyebrow">Cosmic Discovery</div>
+      <h2 id="exp-title" class="modal-title">Olbers' Paradox</h2>
+      <p id="exp-body" class="modal-body"></p>
+      <div class="vocab-callout">
+        <div id="exp-vocab-term" class="vocab-term">In Plain Words</div>
+        <div id="exp-vocab-def" class="vocab-def"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-exp-close" class="btn-tour-next" type="button">Keep Exploring</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Field Notes / Glossary Modal -->
+  <div id="notes-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Cosmic Field Notes">
+    <div class="modal-card">
+      <div class="modal-eyebrow">Observatory Field Notes</div>
+      <h2 class="modal-title">The 4 Possible Skies</h2>
+      <p class="modal-body">
+        Experiment with the two cosmic toggles to discover all 4 universes and see why our real night sky is dark!
+      </p>
+      <div id="notes-list" class="notes-list"></div>
+      <div class="modal-footer">
+        <button id="btn-notes-tour" class="btn-ghost" type="button">Replay Tour</button>
+        <button id="btn-notes-close" class="btn-tour-next" type="button">Back to Sky</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

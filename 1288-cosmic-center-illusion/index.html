@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Cosmic Center Illusion</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <div id="hud-layer">
+    <!-- Title Overlay (over live animated cosmos) -->
+    <div id="title-overlay" class="overlay-backdrop">
+      <div class="title-panel">
+        <div class="title-badge-row">
+          <span class="title-kicker">COSMOLOGICAL PRINCIPLE LAB</span>
+        </div>
+        <h1 class="game-title">COSMIC CENTER ILLUSION</h1>
+        <p class="game-subtitle">
+          Shift seats across five distant galaxies on an expanding elastic grid and prove why the Big Bang happened <strong>everywhere at once</strong>.
+        </p>
+        <div class="title-mascot-strip">
+          <img src="assets/sprites/mascot_welcome.png" alt="Dr. Nova" class="title-mascot-img">
+          <div class="title-mascot-bubble">
+            <strong>Dr. Nova:</strong> "Ready to bust the cosmic explosion-center myth? Let's hop between galaxies and measure the expanding universe!"
+          </div>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start" class="btn-primary btn-lg" type="button">Start Mission</button>
+          <button id="btn-start-sandbox" class="btn-secondary btn-lg hidden" type="button">Open Sandbox</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Gameplay HUD -->
+    <div id="gameplay-hud" class="hidden">
+      <!-- Top Bar -->
+      <header class="hud-top">
+        <div class="hud-top-left">
+          <div class="seat-banner">
+            <span class="seat-label">OBSERVER SEAT</span>
+            <strong id="hud-seat-name" class="seat-name">Aurora Spiral</strong>
+          </div>
+          <div class="mission-tracker" aria-label="Mission Progress">
+            <div id="seat-pills" class="seat-pills"></div>
+            <div class="measure-pill" id="hud-measure-pill" title="Laser Ruler Measurements">
+              <span class="measure-icon">⚡</span>
+              <span id="hud-measure-count">0/3</span>
+              <span class="measure-text">Measured</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-top-right">
+          <button id="btn-tool-seat" class="tool-btn active" type="button" title="Click any galaxy to shift your Observer Seat">
+            <span class="tool-icon" aria-hidden="true">◎</span>
+            <span class="tool-label">Seat</span>
+          </button>
+          <button id="btn-tool-ruler" class="tool-btn" type="button" title="Click two galaxies to measure distance &amp; recession speed">
+            <svg class="tool-svg" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 14L14 3l3 3L6 17l-3-3z" /><path d="M9 8l1.5 1.5M11.5 5.5L13 7M6.5 10.5L8 12" /></svg>
+            <span class="tool-label">Laser Ruler</span>
+          </button>
+          <button id="btn-toggle-arrows" class="tool-btn active" type="button" title="Show or hide Hubble recession arrows">
+            <span class="tool-icon" aria-hidden="true">↗</span>
+            <span class="tool-label">Arrows</span>
+          </button>
+          <button id="btn-glossary" class="tool-btn icon-only" type="button" title="Cosmic Glossary &amp; Plain-Language Terms" aria-label="Open Glossary">?</button>
+          <button id="btn-chart-toggle" class="tool-btn icon-only mobile-only" type="button" title="Toggle Hubble Chart" aria-label="Toggle Hubble Chart">
+            <svg class="tool-svg" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 16h14M4 16V4M5 14l4-4 3 2 4-6" /></svg>
+          </button>
+          <button id="btn-mute" class="tool-btn icon-only" type="button" title="Toggle Sound" aria-label="Toggle Sound"></button>
+        </div>
+      </header>
+
+      <!-- Active Ruler Prompt Pill (only when Laser Ruler mode is active) -->
+      <div id="ruler-banner" class="ruler-banner hidden">
+        <span class="ruler-dot"></span>
+        <span id="ruler-prompt-text">Laser Ruler Active: Tap Galaxy 1 to begin measurement</span>
+        <button id="btn-ruler-cancel" class="btn-mini" type="button">Done</button>
+      </div>
+
+      <!-- Right Side Hubble Chart Panel -->
+      <aside id="hubble-panel" class="hubble-panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Hubble Expansion Chart</h2>
+            <p class="panel-sub">Speed (<span class="mono">v</span>) vs. Distance (<span class="mono">d</span>)</p>
+          </div>
+          <div class="panel-header-actions">
+            <button id="btn-chart-info" class="chip-term" data-term="hubbles_law" type="button">What's this?</button>
+            <button id="btn-chart-close" class="btn-close-mini mobile-only" type="button" aria-label="Close Chart">✕</button>
+          </div>
+        </div>
+        <div id="hubble-chart-wrap" class="chart-wrap"></div>
+        <div id="latest-readout" class="latest-readout">
+          <div class="readout-empty">Use the <strong>Laser Ruler</strong> on any two galaxies to plot a point on the Hubble line!</div>
+        </div>
+      </aside>
+
+      <!-- Dr. Nova Pop-Up Comic Card -->
+      <section id="mascot-card" class="mascot-card hidden" aria-live="polite">
+        <div class="mascot-avatar-wrap">
+          <img id="mascot-img-welcome" src="assets/sprites/mascot_welcome.png" alt="Dr. Nova" class="mascot-img">
+          <img id="mascot-img-eureka" src="assets/sprites/mascot_eureka.png" alt="Dr. Nova" class="mascot-img hidden">
+          <img id="mascot-img-proud" src="assets/sprites/mascot_proud.png" alt="Dr. Nova" class="mascot-img hidden">
+          <span class="mascot-name-tag">Dr. Nova</span>
+        </div>
+        <div class="mascot-body">
+          <div class="mascot-head-row">
+            <span id="mascot-step-badge" class="step-badge">STEP 1</span>
+            <h3 id="mascot-title" class="mascot-title">Welcome, Observer!</h3>
+            <button id="btn-mascot-close" class="btn-close-mini" type="button" aria-label="Hide Tip">✕</button>
+          </div>
+          <p id="mascot-text" class="mascot-text"></p>
+          <div id="mascot-chips" class="mascot-chips"></div>
+          <div class="mascot-footer">
+            <span id="mascot-goal" class="mascot-goal"></span>
+            <button id="btn-mascot-action" class="btn-primary btn-sm" type="button">Got It!</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Compact Re-open Dr. Nova pill when card is dismissed -->
+      <button id="btn-mascot-reopen" class="mascot-reopen hidden" type="button" title="Show Dr. Nova's Guide">
+        <img src="assets/sprites/mascot_welcome.png" alt="Dr. Nova">
+        <span>Guide</span>
+      </button>
+
+      <!-- Bottom Expansion Controls & Sandbox Bar -->
+      <footer class="hud-bottom">
+        <div id="sandbox-bar" class="sandbox-bar hidden">
+          <span class="sandbox-tag">SANDBOX</span>
+          <label class="sandbox-slider-wrap">
+            <span>Hubble Rate <strong>H</strong>: <span id="hud-h-val" class="mono">70</span> km/s/Mpc</span>
+            <input id="slider-hubble" type="range" min="30" max="120" step="5" value="70">
+          </label>
+          <button id="btn-tool-add" class="tool-btn btn-sm" type="button">+ Add Galaxy</button>
+          <button id="btn-sandbox-reset" class="tool-btn btn-sm" type="button">Reset Grid</button>
+          <button id="btn-view-cert" class="tool-btn btn-sm" type="button">🏅 Badge</button>
+        </div>
+
+        <div class="expansion-bar">
+          <div class="exp-buttons">
+            <button id="btn-play-pause" class="btn-primary btn-sm" type="button">▶ Expand</button>
+            <button id="btn-step-expand" class="btn-secondary btn-sm" type="button" title="Step expansion forward">+Step</button>
+            <button id="btn-reset-scale" class="btn-secondary btn-sm" type="button" title="Reset scale factor to 1.0x">1.0×</button>
+          </div>
+
+          <div class="exp-slider-group">
+            <div class="exp-slider-labels">
+              <button class="chip-term inline-chip" data-term="scale_factor" type="button">Expansion Scale a(t)</button>
+              <span id="hud-scale-val" class="mono scale-readout">1.00×</span>
+            </div>
+            <input id="slider-scale" type="range" min="0.55" max="2.40" step="0.01" value="1.00" aria-label="Expansion Scale Factor">
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Plain-Language Tooltip Modal -->
+    <div id="term-popover" class="overlay-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="term-popover-card">
+        <div class="popover-head">
+          <strong id="popover-title">Term</strong>
+          <button id="btn-popover-close" class="btn-close-mini" type="button" aria-label="Close">✕</button>
+        </div>
+        <p id="popover-plain" class="popover-plain"></p>
+        <p id="popover-analogy" class="popover-analogy"></p>
+      </div>
+    </div>
+
+    <!-- Glossary Modal Drawer -->
+    <div id="glossary-modal" class="overlay-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card glossary-card">
+        <div class="modal-header">
+          <div>
+            <span class="title-kicker">K–12 &amp; PARENT FIELD GUIDE</span>
+            <h2 class="modal-title">Cosmic Glossary</h2>
+          </div>
+          <button id="btn-glossary-close" class="btn-secondary btn-sm" type="button">Close</button>
+        </div>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- Master Observer Certificate Modal -->
+    <div id="cert-modal" class="overlay-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card cert-card">
+        <div class="cert-ribbon">COSMIC DISCOVERY VERIFIED</div>
+        <div class="cert-visual-row">
+          <img src="assets/sprites/master_badge.png" alt="Master Observer Badge" class="cert-badge-img">
+          <img src="assets/sprites/mascot_proud.png" alt="Dr. Nova Celebrating" class="cert-mascot-img">
+        </div>
+        <h2 class="cert-title">MASTER OBSERVER</h2>
+        <p class="cert-subtitle">Cosmological Principle Certificate</p>
+        <p class="cert-summary" id="cert-summary">
+          You observed Hubble expansion from all 5 galaxies and charted the linear Hubble Law—proving the Big Bang had <strong>no center</strong> and space has <strong>no brick-wall edge</strong>!
+        </p>
+        <div class="cert-stats">
+          <div class="cert-stat">
+            <span class="cert-stat-label">Seats Tested</span>
+            <strong id="cert-stat-seats" class="mono">5 / 5</strong>
+          </div>
+          <div class="cert-stat">
+            <span class="cert-stat-label">Laser Readings</span>
+            <strong id="cert-stat-measures" class="mono">3+</strong>
+          </div>
+          <div class="cert-stat">
+            <span class="cert-stat-label">Myth Status</span>
+            <strong class="mono status-busted">BUSTED!</strong>
+          </div>
+        </div>
+        <div class="cert-actions">
+          <button id="btn-enter-sandbox" class="btn-primary btn-lg" type="button">Enter Freeplay Sandbox</button>
+          <button id="btn-replay-mission" class="btn-secondary btn-sm" type="button">Replay Mission</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Ghost Galaxy Radar — Ultra-Diffuse &amp; Dark Matter Observatory</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="radar-canvas" aria-label="Ghost Galaxy Radar Plotter"></canvas>
+
+  <!-- Title Overlay (over live animated gossamer galaxy canvas) -->
+  <div id="title-overlay" class="overlay-screen">
+    <div class="title-card">
+      <div class="title-eyebrow">LOW-SURFACE-BRIGHTNESS OBSERVATORY</div>
+      <h1 class="title-heading">GHOST GALAXY RADAR</h1>
+      <p class="title-subtitle">
+        Weigh invisible dark-matter halos using orbiting star clusters—and simulate
+        high-speed galactic collisions that leave dark-matter-free relics behind.
+      </p>
+      <div class="title-features">
+        <span class="pill">Coordinate Radar Plotter</span>
+        <span class="pill">Velocity Dispersion Scale</span>
+        <span class="pill">Bullet-Dwarf Collision Lab</span>
+      </div>
+      <button id="btn-start" class="btn-primary btn-start" type="button">
+        BEGIN OBSERVATION
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Diegetic Observatory HUD -->
+  <div id="hud-root" class="hud-root hidden" aria-live="polite">
+    <!-- Top Bar -->
+    <header class="hud-topbar">
+      <div class="topbar-left">
+        <div class="mode-tabs" role="tablist" aria-label="Observatory Mode">
+          <button id="tab-survey" class="tab-btn active" role="tab" aria-selected="true" type="button">
+            SURVEY RADAR
+          </button>
+          <button id="tab-collision" class="tab-btn" role="tab" aria-selected="false" type="button">
+            COLLISION LAB
+            <span id="collision-badge" class="tab-badge hidden">NEW</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="stat-chip" title="Observatory Discoveries &amp; Score">
+          <span class="stat-label">DISCOVERIES</span>
+          <span id="hud-discoveries" class="stat-value">0 / 4</span>
+        </div>
+        <div class="stat-chip stat-rank-chip">
+          <span class="stat-label">RANK</span>
+          <span id="hud-rank" class="stat-value">OBSERVER</span>
+        </div>
+        <button id="btn-glossary" class="icon-btn" type="button" title="Astronomy Glossary">
+          GLOSSARY
+        </button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio" aria-label="Toggle Audio">
+          SFX ON
+        </button>
+      </div>
+    </header>
+
+    <!-- Guided Walkthrough Banner -->
+    <div id="guide-banner" class="guide-banner hidden">
+      <div class="guide-step-badge" id="guide-step-badge">STEP 1/4</div>
+      <div class="guide-text" id="guide-text">
+        Welcome, Astronomer! Click ENHANCE EXPOSURE to reveal the ghostly galaxy hidden in the noise.
+      </div>
+      <button id="btn-guide-skip" class="btn-ghost-sm" type="button">SKIP</button>
+    </div>
+
+    <!-- Anomaly Discovery Toast Banner -->
+    <div id="anomaly-banner" class="anomaly-banner hidden">
+      <div class="anomaly-kicker" id="anomaly-kicker">DARK MATTER ANOMALY DETECTED</div>
+      <div class="anomaly-title" id="anomaly-title">99.9% DARK MATTER</div>
+      <div class="anomaly-sub" id="anomaly-sub">Dragonfly 44 weighs as much as the Milky Way despite having 1% of its stars!</div>
+    </div>
+
+    <!-- Bottom-Left Coordinate & Zoom Controls -->
+    <div class="hud-bottom-left">
+      <div class="coord-plate">
+        <div class="coord-row">
+          <span class="coord-key">RA/DEC</span>
+          <span id="coord-radec" class="coord-val">13h 00m 58s · +26° 58'</span>
+        </div>
+        <div class="coord-row">
+          <span class="coord-key">OFFSET</span>
+          <span id="coord-offset" class="coord-val">+0.0, +0.0 kpc</span>
+        </div>
+      </div>
+      <div class="zoom-controls">
+        <button id="btn-zoom-in" class="zoom-btn" type="button" aria-label="Zoom In">+</button>
+        <button id="btn-zoom-out" class="zoom-btn" type="button" aria-label="Zoom Out">−</button>
+        <button id="btn-center" class="zoom-btn zoom-btn-wide" type="button">CENTER</button>
+      </div>
+    </div>
+
+    <!-- Mobile Panel Toggle -->
+    <button id="btn-panel-toggle" class="panel-toggle-btn" type="button" aria-expanded="true">
+      INSTRUMENTS ▾
+    </button>
+
+    <!-- Right-Side / Bottom-Drawer Instrument Panel -->
+    <aside id="instrument-panel" class="instrument-panel">
+      <!-- Survey Mode Controls -->
+      <div id="panel-survey" class="panel-section">
+        <div class="panel-header">
+          <div>
+            <div class="panel-kicker">TARGET CATALOG</div>
+            <h2 id="target-name" class="panel-title">Dragonfly 44</h2>
+          </div>
+          <span id="target-status" class="status-pill">UNSCANNED</span>
+        </div>
+
+        <div id="target-selector" class="target-selector" aria-label="Select Galaxy Target"></div>
+
+        <div class="action-row">
+          <button id="btn-exposure" class="btn-secondary" type="button">
+            ENHANCE EXPOSURE
+          </button>
+          <button id="btn-scan-new" class="btn-ghost" type="button" title="Generate Procedural Deep-Field UDG">
+            + DEEP SCAN
+          </button>
+        </div>
+
+        <!-- Live Velocity Dispersion Readout -->
+        <div class="telemetry-card">
+          <div class="telemetry-head">
+            <span>GLOBULAR CLUSTER SPECTRUM</span>
+            <span id="cluster-count" class="mono-accent">0 / 10 SAMPLED</span>
+          </div>
+          <canvas id="dispersion-canvas" width="280" height="84"></canvas>
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <span class="metric-label">DISPERSION (σ)</span>
+              <span id="metric-sigma" class="metric-val">-- km/s</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">DARK MATTER</span>
+              <span id="metric-dm" class="metric-val">-- %</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">TOTAL MASS</span>
+              <span id="metric-total-mass" class="metric-val">-- M☉</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">VISIBLE STARS</span>
+              <span id="metric-star-mass" class="metric-val">-- M☉</span>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-weigh" class="btn-primary btn-full" type="button" disabled>
+          SAMPLE 5 CLUSTERS TO WEIGH
+        </button>
+      </div>
+
+      <!-- Collision Lab Controls -->
+      <div id="panel-collision" class="panel-section hidden">
+        <div class="panel-header">
+          <div>
+            <div class="panel-kicker">BULLET-DWARF SIMULATOR</div>
+            <h2 class="panel-title">Halo Stripping Lab</h2>
+          </div>
+          <span id="collision-clock" class="status-pill">0 Myr</span>
+        </div>
+
+        <p class="panel-note">
+          Collide two gas-rich dwarf galaxies at high speed. Watch if their invisible
+          <strong>dark-matter halos</strong> fly straight through and detach from the colliding stars!
+        </p>
+
+        <div class="slider-group">
+          <div class="slider-label-row">
+            <label for="slider-velocity">IMPACT VELOCITY</label>
+            <span id="val-velocity" class="mono-accent">320 km/s</span>
+          </div>
+          <input id="slider-velocity" type="range" min="100" max="450" step="10" value="320">
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label-row">
+            <label for="slider-offset">IMPACT OFFSET</label>
+            <span id="val-offset" class="mono-accent">2.0 kpc</span>
+          </div>
+          <input id="slider-offset" type="range" min="0" max="14" step="0.5" value="2.0">
+        </div>
+
+        <div class="preset-row">
+          <button class="preset-btn" data-vel="330" data-off="1.5" type="button">Bullet-Dwarf</button>
+          <button class="preset-btn" data-vel="140" data-off="1.0" type="button">Slow Merger</button>
+          <button class="preset-btn" data-vel="300" data-off="11.0" type="button">Grazing Flyby</button>
+        </div>
+
+        <div class="telemetry-card">
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <span class="metric-label">HALO SEPARATION</span>
+              <span id="metric-sep" class="metric-val">0.0 kpc</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">RELIC DARK MATTER</span>
+              <span id="metric-relic-dm" class="metric-val">85 %</span>
+            </div>
+          </div>
+          <div id="collision-outcome" class="outcome-line">
+            Ready to launch. Adjust velocity and offset, then press LAUNCH.
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button id="btn-launch" class="btn-primary" type="button">LAUNCH COLLISION</button>
+          <button id="btn-reset-sim" class="btn-secondary" type="button">RESET</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- K-12 Educational Concept Pop-Up Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="concept-title">
+    <div class="modal-card">
+      <div class="modal-eyebrow" id="concept-eyebrow">ASTROPHYSICS FIELD NOTE</div>
+      <h2 class="modal-title" id="concept-title">What is an Ultra-Diffuse Galaxy?</h2>
+      <div class="modal-body" id="concept-body"></div>
+      <div class="modal-analogy" id="concept-analogy"></div>
+      <div class="modal-footer">
+        <button id="btn-concept-close" class="btn-primary" type="button">GOT IT — CONTINUE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- K-12 Astronomy Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-eyebrow">K–12 ASTRONOMER'S HANDBOOK</div>
+      <h2 class="modal-title" id="glossary-title">Plain-Language Glossary</h2>
+      <div id="glossary-list" class="glossary-list"></div>
+      <div class="modal-footer">
+        <button id="btn-glossary-close" class="btn-primary" type="button">CLOSE HANDBOOK</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

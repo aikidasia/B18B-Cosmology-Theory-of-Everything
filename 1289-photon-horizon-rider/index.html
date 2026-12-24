@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Photon Horizon Rider</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas" aria-label="Photon Horizon Rider cosmology simulation"></canvas>
+
+    <!-- HUD Overlay (visible during tutorial, playing, milestone) -->
+    <div id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-top">
+        <div class="metric-cluster">
+          <div class="metric-card metric-light">
+            <span class="metric-label">LIGHT-TRAVEL TIME</span>
+            <span class="metric-value" id="hud-light-time">0.00 Gyr</span>
+            <span class="metric-sub" id="hud-light-dist">0.0 Gly flown</span>
+          </div>
+          <div class="metric-card metric-comoving">
+            <span class="metric-label">COMOVING DISTANCE</span>
+            <span class="metric-value" id="hud-comoving">0.0 Gly</span>
+            <span class="metric-sub" id="hud-comoving-sub">Stretched space behind you</span>
+          </div>
+          <div class="metric-card metric-scale">
+            <span class="metric-label">SPACE STRETCH</span>
+            <span class="metric-value" id="hud-stretch">1.00×</span>
+            <span class="metric-sub" id="hud-epoch">CMB Emission (380k yr)</span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="score-pill">
+            <div class="score-block">
+              <span class="score-label">SCORE</span>
+              <span class="score-value" id="hud-score">0</span>
+            </div>
+            <div class="streak-badge hidden" id="hud-streak">×2</div>
+          </div>
+          <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle sound" title="Mute / Unmute (M)">
+            <span id="mute-icon">🔊</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="progress-track-wrap">
+          <div class="progress-labels">
+            <span>380k yr • Emission</span>
+            <span id="hud-progress-pct">0%</span>
+            <span>13.8 Gyr • Today (46.5 Gly)</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="hud-progress-fill"></div>
+            <div class="progress-markers" id="hud-progress-markers"></div>
+          </div>
+        </div>
+        <div class="control-hint-row">
+          <button id="btn-boost" class="boost-pill" type="button">
+            <span class="boost-dot"></span>
+            <span id="boost-hint-text">SPACE / CLICK — Boost on Wave</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <div id="title-overlay" class="overlay">
+      <div class="title-panel">
+        <div class="eyebrow">COSMOLOGY HORIZON SIMULATOR</div>
+        <h1 class="game-title">PHOTON HORIZON RIDER</h1>
+        <p class="title-subtitle">
+          Ride an ancient 13.8-billion-year-old beam of light across expanding space—and discover why the observable universe is <strong>93 billion light-years</strong> wide.
+        </p>
+
+        <div class="title-metrics-preview">
+          <div class="preview-pill">
+            <span class="preview-num cyan">13.8 Gyr</span>
+            <span class="preview-cap">Light-Travel Time</span>
+          </div>
+          <div class="preview-arrow">→</div>
+          <div class="preview-pill">
+            <span class="preview-num gold">46.5 Gly</span>
+            <span class="preview-cap">Comoving Radius</span>
+          </div>
+          <div class="preview-arrow">→</div>
+          <div class="preview-pill">
+            <span class="preview-num indigo">93 Gly</span>
+            <span class="preview-cap">Full Diameter</span>
+          </div>
+        </div>
+
+        <div class="title-actions">
+          <button id="btn-start" class="primary-btn" type="button">START JOURNEY</button>
+        </div>
+        <p class="title-footnote" id="title-control-note">Press SPACE, Click, or Tap to begin</p>
+        <div class="best-score-line hidden" id="title-best-score">Best Score: 0</div>
+      </div>
+    </div>
+
+    <!-- Interactive Tutorial Floating Card -->
+    <div id="tutorial-overlay" class="tutorial-banner hidden" aria-live="polite">
+      <div class="tutorial-card">
+        <div class="tutorial-header">
+          <span class="concept-badge" id="tutorial-step-badge">TUTORIAL 1 / 2</span>
+          <button id="btn-skip-tutorial" class="text-btn" type="button">Skip Tutorial</button>
+        </div>
+        <h2 class="tutorial-title" id="tutorial-title">Ride the Ancient CMB Photon</h2>
+        <p class="tutorial-body" id="tutorial-body">
+          You are riding a photon emitted just 380,000 years after the Big Bang. Watch the vertical gridlines behind you—they stretch apart because space itself is expanding!
+        </p>
+        <div class="tutorial-footer">
+          <span class="tutorial-prompt" id="tutorial-prompt"></span>
+          <button id="btn-tutorial-next" class="primary-btn compact" type="button">NEXT: TRY A BOOST</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Educational Milestone Pop-up Overlay -->
+    <div id="milestone-overlay" class="overlay modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="milestone-title">
+      <div class="milestone-card">
+        <div class="milestone-top">
+          <span class="concept-badge" id="milestone-badge">COSMIC INSIGHT 1 / 4</span>
+          <span class="milestone-time-tag" id="milestone-time-tag">1.8 Gyr • 7.2 Gly</span>
+        </div>
+        <h2 class="milestone-title" id="milestone-title">Light-Travel Time vs. Comoving Distance</h2>
+        <p class="milestone-body" id="milestone-body"></p>
+
+        <div class="milestone-compare">
+          <div class="compare-row">
+            <span class="compare-label">Light-Travel Distance</span>
+            <div class="compare-bar-track"><div class="compare-bar-fill bar-light" id="ms-bar-light"></div></div>
+            <span class="compare-val" id="ms-val-light">0.0 Gly</span>
+          </div>
+          <div class="compare-row">
+            <span class="compare-label">Stretched Comoving Distance</span>
+            <div class="compare-bar-track"><div class="compare-bar-fill bar-comoving" id="ms-bar-comoving"></div></div>
+            <span class="compare-val" id="ms-val-comoving">0.0 Gly</span>
+          </div>
+        </div>
+
+        <div class="milestone-realworld" id="milestone-realworld"></div>
+
+        <div class="milestone-actions">
+          <button id="btn-milestone-continue" class="primary-btn" type="button">CONTINUE FLIGHT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- End-of-Journey Summary Overlay -->
+    <div id="summary-overlay" class="overlay modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+      <div class="summary-card">
+        <div class="eyebrow">HORIZON REACHED • TODAY (13.8 GYR)</div>
+        <h2 class="summary-title" id="summary-title">Welcome to Earth's Telescopes!</h2>
+        <p class="summary-lead">
+          Your photon flew for <strong>13.8 billion years</strong>, yet the cosmic gas that emitted it is now <strong>46.5 billion light-years away</strong> because space stretched behind you the entire flight.
+        </p>
+
+        <div class="horizon-compare-box">
+          <div class="hc-row">
+            <span class="hc-name">Light-Travel Distance (Stopwatch × c)</span>
+            <span class="hc-num cyan">13.8 Gly</span>
+          </div>
+          <div class="hc-track"><div class="hc-fill hc-light" style="width: 29.7%"></div></div>
+
+          <div class="hc-row">
+            <span class="hc-name">Current Comoving Radius (Stretched Space)</span>
+            <span class="hc-num gold">46.5 Gly</span>
+          </div>
+          <div class="hc-track"><div class="hc-fill hc-comoving" style="width: 100%"></div></div>
+
+          <div class="hc-diameter-note">
+            46.5 Gly in every direction = <strong>93.0 Billion Light-Years</strong> Observable Universe Diameter!
+          </div>
+        </div>
+
+        <div class="summary-stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">FINAL SCORE</span>
+            <span class="stat-val" id="sum-score">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">WAVES BOOSTED</span>
+            <span class="stat-val" id="sum-waves">0 / 0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">BEST STREAK</span>
+            <span class="stat-val" id="sum-streak">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">BEST SCORE</span>
+            <span class="stat-val gold" id="sum-best">0</span>
+          </div>
+        </div>
+
+        <div class="summary-actions">
+          <button id="btn-play-again" class="primary-btn" type="button">PLAY AGAIN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

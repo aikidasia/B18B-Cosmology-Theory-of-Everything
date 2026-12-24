@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Cosmic Dust Pinwheel — WR 140 Wolf-Rayet Binary Simulation</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-void: #050406;
+      --gold-bright: #ffd97d;
+      --gold-mid: #f5a623;
+      --copper: #c96a1b;
+      --blue-wr: #8be4ff;
+      --panel-bg: rgba(11, 10, 16, 0.84);
+      --panel-border: rgba(245, 185, 76, 0.34);
+      --panel-border-strong: rgba(255, 217, 125, 0.72);
+      --text-main: #f8f2e4;
+      --text-muted: #c2b69e;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, sans-serif;
+    }
+
+    #sim-canvas {
+      display: block;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Overlay shell */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(14px + var(--safe-top)) calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Glass Observatory Panels */
+    .obs-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 224, 150, 0.12);
+    }
+
+    /* Buttons */
+    .obs-btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+      background: rgba(24, 19, 14, 0.88);
+      border: 1px solid var(--panel-border);
+      border-radius: 9px;
+      padding: 8px 14px;
+      min-height: 40px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .obs-btn:hover {
+      border-color: var(--gold-bright);
+      background: rgba(48, 34, 18, 0.94);
+    }
+
+    .obs-btn:active {
+      transform: scale(0.96);
+    }
+
+    .obs-btn.active {
+      background: linear-gradient(135deg, rgba(245, 166, 35, 0.34), rgba(201, 106, 27, 0.42));
+      border-color: var(--gold-bright);
+      color: #fff6dc;
+      box-shadow: 0 0 14px rgba(245, 166, 35, 0.35);
+    }
+
+    .obs-btn.primary {
+      background: linear-gradient(135deg, #f7b733, #d97719);
+      color: #140d04;
+      border-color: #ffe6a3;
+      box-shadow: 0 0 22px rgba(245, 166, 35, 0.45);
+      font-size: 16px;
+      padding: 12px 24px;
+      min-height: 46px;
+    }
+
+    .obs-btn.primary:hover {
+      background: linear-gradient(135deg, #ffca57, #e68a24);
+      box-shadow: 0 0 28px rgba(255, 206, 98, 0.65);
+    }
+
+    /* ================= TITLE OVERLAY ================= */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at center, rgba(10, 8, 12, 0.25) 0%, rgba(5, 4, 7, 0.72) 72%, rgba(4, 3, 6, 0.88) 100%);
+      pointer-events: auto;
+      text-align: center;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      padding: 28px 26px 24px;
+      background: rgba(10, 9, 14, 0.78);
+      border: 1px solid rgba(255, 209, 117, 0.42);
+      border-radius: 18px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 18px 54px rgba(0, 0, 0, 0.75), 0 0 42px rgba(245, 166, 35, 0.14);
+    }
+
+    .title-eyebrow {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      margin-bottom: 8px;
+    }
+
+    .title-main {
+      margin: 0 0 10px;
+      font-size: clamp(30px, 5vw, 46px);
+      line-height: 1.08;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      background: linear-gradient(180deg, #fff9e8 0%, #ffd275 55%, #e28629 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 20px rgba(245, 166, 35, 0.25);
+    }
+
+    .title-subtitle {
+      margin: 0 auto 20px;
+      font-size: 15px;
+      line-height: 1.48;
+      color: #e4d9c3;
+      max-width: 460px;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .title-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .title-meta span strong {
+      color: var(--gold-bright);
+    }
+
+    /* ================= TOP HUD BAR ================= */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: stretch;
+      max-width: calc(100% - 170px);
+    }
+
+    .stat-pill {
+      padding: 7px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 112px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .stat-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      line-height: 1.25;
+    }
+
+    .stat-value.highlight {
+      color: #ffffff;
+      text-shadow: 0 0 10px rgba(255, 208, 102, 0.8);
+    }
+
+    .prox-bar-wrap {
+      width: 120px;
+      height: 7px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .prox-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #5cc8ff, #f5a623, #fff0a8);
+      transition: width 0.06s linear;
+    }
+
+    .hud-top-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    /* ================= MIDDLE SIDE PANELS ================= */
+    #hud-middle {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 10px 0;
+      position: relative;
+      min-height: 0;
+    }
+
+    /* Telemetry Panel (Unlocked at 8 shells) */
+    #telemetry-panel {
+      width: 224px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .panel-title {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tele-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 3px 0;
+      border-bottom: 1px solid rgba(255, 217, 125, 0.1);
+      font-size: 12px;
+    }
+
+    .tele-row:last-child {
+      border-bottom: none;
+    }
+
+    .tele-key {
+      color: var(--text-muted);
+    }
+
+    .tele-val {
+      font-family: 'Space Mono', monospace;
+      color: #fff3d6;
+      font-weight: 700;
+    }
+
+    /* Concept Pop-up Toast (Right side, non-blocking) */
+    #concept-popup {
+      max-width: 310px;
+      padding: 12px 14px;
+      border-color: var(--panel-border-strong);
+      margin-left: auto;
+      animation: slideInRight 0.25s ease-out;
+    }
+
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .concept-tag {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--blue-wr);
+      margin-bottom: 4px;
+    }
+
+    .concept-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      margin: 0 0 5px;
+    }
+
+    .concept-body {
+      font-size: 13px;
+      line-height: 1.42;
+      color: #efe6d5;
+      margin: 0 0 10px;
+    }
+
+    .concept-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Status Toast Banner (Centered top-middle) */
+    #status-banner {
+      position: fixed;
+      top: calc(82px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(18, 14, 10, 0.88);
+      border: 1px solid var(--gold-bright);
+      color: #fff4d2;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      box-shadow: 0 4px 20px rgba(245, 166, 35, 0.35);
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    /* ================= BOTTOM CONTROLS BAR ================= */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .speed-group, .tools-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      flex-wrap: wrap;
+    }
+
+    .speed-btn {
+      min-width: 44px;
+      min-height: 40px;
+      padding: 6px 10px;
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+    }
+
+    /* Primary Forge Action Button (Center-bottom, great for mobile & desktop) */
+    #forge-btn {
+      min-width: 196px;
+      min-height: 52px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      border: 2px solid rgba(255, 217, 125, 0.55);
+      background: linear-gradient(135deg, rgba(40, 28, 14, 0.9), rgba(22, 16, 12, 0.94));
+      color: var(--gold-bright);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    #forge-btn .forge-sub {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+    }
+
+    #forge-btn.in-window {
+      background: linear-gradient(135deg, #f7b733, #d96b14);
+      color: #160c02;
+      border-color: #fff3c4;
+      box-shadow: 0 0 28px rgba(255, 196, 74, 0.72);
+      animation: pulseGlow 0.85s ease-in-out infinite alternate;
+    }
+
+    #forge-btn.in-window .forge-sub {
+      color: #2e1904;
+      font-weight: 700;
+    }
+
+    #forge-btn.holding {
+      transform: scale(0.95);
+      box-shadow: 0 0 38px rgba(255, 224, 125, 0.95);
+    }
+
+    @keyframes pulseGlow {
+      from { box-shadow: 0 0 18px rgba(255, 188, 66, 0.55); }
+      to { box-shadow: 0 0 34px rgba(255, 226, 132, 0.95); }
+    }
+
+    /* ================= TUTORIAL WIZARD ================= */
+    #tutorial-wizard {
+      position: fixed;
+      bottom: calc(82px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      width: min(520px, calc(100vw - 28px));
+      padding: 16px 18px;
+      border-color: var(--gold-bright);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75), 0 0 24px rgba(245, 166, 35, 0.22);
+    }
+
+    .tut-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    .tut-step-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--gold-bright);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .tut-title {
+      margin: 0 0 6px;
+      font-size: 19px;
+      color: #fff7e2;
+    }
+
+    .tut-body {
+      margin: 0 0 12px;
+      font-size: 14px;
+      line-height: 1.46;
+      color: #e6dcc9;
+    }
+
+    .tut-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ================= MODALS (GLOSSARY & JWST MILESTONE) ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 3, 7, 0.8);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(680px, 100%);
+      max-height: calc(100dvh - 36px);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 22px;
+      border-color: var(--panel-border-strong);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 217, 125, 0.2);
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 22px;
+      color: var(--gold-bright);
+    }
+
+    .modal-scroll {
+      overflow-y: auto;
+      padding-right: 4px;
+      flex: 1;
+    }
+
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .glossary-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 217, 125, 0.18);
+      border-radius: 10px;
+      padding: 11px 13px;
+    }
+
+    .glossary-item h3 {
+      margin: 0 0 4px;
+      font-size: 15px;
+      color: var(--gold-bright);
+    }
+
+    .glossary-item p {
+      margin: 0 0 6px;
+      font-size: 13px;
+      line-height: 1.42;
+      color: #eae0ce;
+    }
+
+    .glossary-fact {
+      font-size: 12px;
+      color: var(--blue-wr);
+      font-style: italic;
+    }
+
+    /* JWST Comparison Modal */
+    .jwst-layout {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 16px;
+      align-items: start;
+      margin-bottom: 16px;
+    }
+
+    .jwst-img-wrap {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--panel-border-strong);
+      background: #040305;
+      box-shadow: 0 0 28px rgba(245, 166, 35, 0.28);
+    }
+
+    .jwst-img-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .jwst-caption {
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 6px 8px;
+      text-align: center;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .jwst-copy p {
+      margin: 0 0 10px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #f0e6d2;
+    }
+
+    .jwst-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .jwst-stat-box {
+      background: rgba(245, 166, 35, 0.1);
+      border: 1px solid rgba(255, 217, 125, 0.28);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .jwst-stat-box .num {
+      font-family: 'Space Mono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold-bright);
+    }
+
+    .jwst-stat-box .lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 217, 125, 0.2);
+    }
+
+    /* ================= RESPONSIVE MOBILE & NARROW VIEWPORTS ================= */
+    @media (max-width: 720px) {
+      #ui-root {
+        padding: calc(10px + var(--safe-top)) calc(10px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(10px + var(--safe-left));
+      }
+
+      .hud-stats {
+        max-width: calc(100% - 104px);
+        gap: 6px;
+      }
+
+      .stat-pill {
+        padding: 5px 9px;
+        min-width: 88px;
+      }
+
+      .stat-label {
+        font-size: 10px;
+      }
+
+      .stat-value {
+        font-size: 14px;
+      }
+
+      .prox-bar-wrap {
+        width: 82px;
+      }
+
+      #telemetry-panel {
+        display: none;
+      }
+
+      #telemetry-panel.mobile-open {
+        display: block;
+        position: fixed;
+        top: calc(74px + var(--safe-top));
+        left: 10px;
+        z-index: 20;
+      }
+
+      #concept-popup {
+        max-width: calc(100vw - 20px);
+      }
+
+      #hud-bottom {
+        justify-content: center;
+        gap: 8px;
+      }
+
+      #forge-btn {
+        order: -1;
+        width: 100%;
+        max-width: 300px;
+        min-height: 48px;
+      }
+
+      .jwst-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .jwst-img-wrap {
+        max-width: 210px;
+        margin: 0 auto;
+      }
+
+      .obs-btn {
+        min-height: 44px;
+        padding: 8px 11px;
+        font-size: 13px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      /* Phone landscape compact mode */
+      .stat-pill {
+        padding: 4px 8px;
+        min-width: 84px;
+      }
+      .stat-value {
+        font-size: 14px;
+      }
+      #tutorial-wizard {
+        bottom: calc(64px + var(--safe-bottom));
+        padding: 10px 14px;
+      }
+      .tut-title {
+        font-size: 16px;
+      }
+      .tut-body {
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+      #forge-btn {
+        min-height: 44px;
+        min-width: 170px;
+        padding: 6px 16px;
+        order: 0;
+        width: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sim-canvas" aria-label="WR 140 Wolf-Rayet Binary Simulation"></canvas>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-screen">
+    <div class="title-card">
+      <div class="title-eyebrow">WR 140 • MID-INFRARED OBSERVATORY SIM</div>
+      <h1 class="title-main">Cosmic Dust Pinwheel</h1>
+      <p class="title-subtitle">
+        Guide a blistering Wolf-Rayet star and its companion through their 8-year elliptical orbit.
+        Compress their colliding stellar winds at <strong>periastron</strong> to forge all <strong>17 concentric carbon dust shells</strong>—just like the James Webb Space Telescope's iconic portrait!
+      </p>
+      <div class="title-actions">
+        <button id="btn-start" class="obs-btn primary">Launch Observatory</button>
+        <button id="btn-title-glossary" class="obs-btn">Astro Glossary</button>
+      </div>
+      <div class="title-meta">
+        <span><strong>Goal:</strong> 17 Nested Shells</span>
+        <span><strong>Orbit:</strong> 7.93-Year Ellipse</span>
+        <span id="title-best-record"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active HUD Overlay -->
+  <div id="ui-root" class="hidden">
+    <!-- Top HUD -->
+    <div id="hud-top">
+      <div class="hud-stats">
+        <div class="obs-panel stat-pill">
+          <span class="stat-label">Shells Forged</span>
+          <span id="hud-shells" class="stat-value">0 / 17</span>
+        </div>
+        <div class="obs-panel stat-pill">
+          <span class="stat-label">Orbital Year</span>
+          <span id="hud-year" class="stat-value">Yr 0.0</span>
+        </div>
+        <div class="obs-panel stat-pill">
+          <span class="stat-label">Orbital Phase</span>
+          <span id="hud-phase" class="stat-value">Approach</span>
+        </div>
+        <div class="obs-panel stat-pill">
+          <span class="stat-label">Periastron Proximity</span>
+          <div class="prox-bar-wrap" aria-label="Periastron proximity meter">
+            <div id="hud-prox-fill" class="prox-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-top-actions interactive">
+        <button id="btn-glossary" class="obs-btn" title="Open K-12 Astronomy Glossary">Glossary</button>
+        <button id="btn-mute" class="obs-btn" title="Toggle Audio">Sound: ON</button>
+        <button id="btn-restart" class="obs-btn" title="Reset Simulation">Reset</button>
+      </div>
+    </div>
+
+    <!-- Center status toast -->
+    <div id="status-banner" class="hidden"></div>
+
+    <!-- Middle row: Telemetry (left) & Concept Pop-up (right) -->
+    <div id="hud-middle">
+      <div id="telemetry-panel" class="obs-panel hidden interactive">
+        <div class="panel-title">
+          <span>WIND TELEMETRY</span>
+          <span style="color:#8be4ff">LIVE</span>
+        </div>
+        <div class="tele-row"><span class="tele-key">WR Wind Speed</span><span id="tele-wr-wind" class="tele-val">3,000 km/s</span></div>
+        <div class="tele-row"><span class="tele-key">O-Star Wind</span><span id="tele-o-wind" class="tele-val">2,200 km/s</span></div>
+        <div class="tele-row"><span class="tele-key">Star Separation</span><span id="tele-sep" class="tele-val">14.2 AU</span></div>
+        <div class="tele-row"><span class="tele-key">Shock Temp</span><span id="tele-temp" class="tele-val">42 MK</span></div>
+        <div class="tele-row"><span class="tele-key">Dust Velocity</span><span id="tele-dust" class="tele-val">2,600 km/s</span></div>
+      </div>
+
+      <div id="concept-popup" class="obs-panel hidden interactive" role="status">
+        <div class="concept-tag">ASTRONOMY CONCEPT</div>
+        <h3 id="concept-title" class="concept-title">Periastron</h3>
+        <p id="concept-body" class="concept-body"></p>
+        <div class="concept-footer">
+          <button id="btn-concept-more" class="obs-btn" style="min-height:34px;padding:4px 10px;font-size:12px;">Open Glossary</button>
+          <button id="btn-concept-close" class="obs-btn active" style="min-height:34px;padding:4px 12px;font-size:12px;">Got It</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Controls Bar -->
+    <div id="hud-bottom">
+      <!-- Time-lapse Speed Controls -->
+      <div class="obs-panel speed-group interactive" aria-label="Orbital Time-Lapse Controls">
+        <button class="obs-btn speed-btn" data-speed="0" title="Pause Orbit">||</button>
+        <button class="obs-btn speed-btn active" data-speed="1" title="1x Orbital Speed">1x</button>
+        <button class="obs-btn speed-btn" data-speed="2" title="2x Orbital Speed">2x</button>
+        <button class="obs-btn speed-btn" data-speed="4" title="4x Orbital Speed">4x</button>
+      </div>
+
+      <!-- Primary Shock-Zone Forge Button -->
+      <button id="forge-btn" class="interactive" aria-label="Hold to focus colliding-wind shock zone">
+        <span id="forge-btn-label">WAIT FOR PERIASTRON</span>
+        <span id="forge-btn-sub" class="forge-sub">Hold SPACE or Press &amp; Hold</span>
+      </button>
+
+      <!-- Unlocked Astrophysics Tools -->
+      <div id="tools-bar" class="obs-panel tools-group interactive">
+        <button id="btn-filter" class="obs-btn hidden" title="Switch Telescope Wavelength Filter">Filter: MIRI Gold</button>
+        <button id="btn-telemetry-toggle" class="obs-btn hidden" title="Toggle Wind Telemetry">Telemetry</button>
+        <button id="btn-tracker" class="obs-btn hidden" title="Toggle Dust Expansion Tracker">Tracker: OFF</button>
+        <button id="btn-jwst-reopen" class="obs-btn active hidden" title="View JWST Comparison">JWST Compare</button>
+        <span id="tools-locked-hint" style="font-size:12px;color:var(--text-muted);padding:0 6px;">Next tool at 3 shells</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Tutorial Wizard -->
+  <div id="tutorial-wizard" class="obs-panel hidden interactive" role="dialog" aria-label="Interactive Observatory Tutorial">
+    <div class="tut-header">
+      <span id="tut-step-badge" class="tut-step-badge">STEP 1 OF 4</span>
+      <button id="btn-tut-skip" class="obs-btn" style="min-height:32px;padding:4px 10px;font-size:12px;">Skip Tutorial</button>
+    </div>
+    <h2 id="tut-title" class="tut-title">Welcome to WR 140</h2>
+    <p id="tut-body" class="tut-body"></p>
+    <div class="tut-actions">
+      <span id="tut-hint" style="font-size:12px;color:var(--gold-bright);"></span>
+      <button id="btn-tut-next" class="obs-btn primary" style="min-height:40px;padding:8px 18px;font-size:14px;">Next</button>
+    </div>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Astronomy Glossary">
+    <div class="obs-panel modal-card">
+      <div class="modal-header">
+        <h2>K–12 Astrophysics Glossary</h2>
+        <button id="btn-glossary-close" class="obs-btn">Close</button>
+      </div>
+      <div class="modal-scroll">
+        <div id="glossary-list" class="glossary-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 17-Shell Real-World JWST Comparison Modal -->
+  <div id="jwst-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Real-World Webb Telescope Comparison">
+    <div class="obs-panel modal-card">
+      <div class="modal-header">
+        <h2>17 Shells Forged — Real-World JWST Discovery!</h2>
+        <button id="btn-jwst-close" class="obs-btn">Close</button>
+      </div>
+      <div class="modal-scroll">
+        <div class="jwst-layout">
+          <div class="jwst-img-wrap">
+            <img src="assets/jwst_wr140_comparison.png" alt="Mid-infrared portrait of 17 concentric golden carbon dust shells around WR 140">
+            <div class="jwst-caption">MIRI Mid-Infrared • 17 Nested Dust Shells</div>
+          </div>
+          <div class="jwst-copy">
+            <p>
+              <strong>Congratulations, Astrophysicist!</strong> You forged all <strong>17 concentric carbon dust shells</strong>—matching the famous mid-infrared portrait of <strong>WR 140</strong> captured by the <strong>James Webb Space Telescope (JWST)</strong> in 2022!
+            </p>
+            <p>
+              Before JWST, ground-based telescopes could only see 2 of WR 140's dust rings. Because carbon dust glows brightly in <strong>mid-infrared light</strong>, JWST's <strong>MIRI</strong> camera pierced the dark void and revealed 17 nested geometric rings—like cosmic tree rings recording over <strong>130 years</strong> of close stellar passes!
+            </p>
+            <p>
+              Notice their distinctive <em>rounded-square</em> shape? Because the two stars orbit on an elongated ellipse, dust is only forged during the brief periastron window, carving curved arcs that expand at nearly <strong>1% the speed of light</strong> (~2,600 km/s) and seed the galaxy with carbon for future planets!
+            </p>
+            <div class="jwst-stats">
+              <div class="jwst-stat-box">
+                <div class="num">5,000 ly</div>
+                <div class="lbl">Distance to WR 140</div>
+              </div>
+              <div class="jwst-stat-box">
+                <div class="num">7.93 yrs</div>
+                <div class="lbl">Orbital Period</div>
+              </div>
+              <div class="jwst-stat-box">
+                <div class="num" id="jwst-score-val">100%</div>
+                <div class="lbl">Avg Shell Quality</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-jwst-sandbox" class="obs-btn primary">Explore Sandbox Mode</button>
+        <button id="btn-jwst-restart" class="obs-btn">Start Fresh Orbit</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

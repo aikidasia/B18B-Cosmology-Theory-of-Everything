@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Superluminal Jet Lab</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #040814;
+      --panel-bg: rgba(9, 17, 36, 0.84);
+      --panel-border: rgba(56, 189, 248, 0.34);
+      --cyan: #22d3ee;
+      --amber: #fbbf24;
+      --magenta: #f472b6;
+      --emerald: #34d399;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    #lab-canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+      cursor: grab;
+    }
+    #lab-canvas.dragging {
+      cursor: grabbing;
+    }
+
+    /* HUD Overlay Layer */
+    #hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        max(10px, env(safe-area-inset-top))
+        max(12px, env(safe-area-inset-right))
+        max(10px, env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hud-top-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .hud-top-bar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Telemetry Strip */
+    .telemetry-strip {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .tele-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      min-width: 112px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .tele-label {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .tele-value {
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      margin-top: 2px;
+    }
+
+    .tele-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .val-true { color: var(--emerald); }
+    .val-angle { color: var(--amber); }
+    .val-apparent { color: var(--cyan); transition: color 0.2s; }
+    .val-apparent.superluminal {
+      color: var(--magenta);
+      text-shadow: 0 0 12px rgba(244, 114, 182, 0.65);
+    }
+    .val-comp { color: #38bdf8; }
+
+    /* Top-right utility buttons */
+    .hud-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      pointer-events: auto;
+      margin-left: auto;
+    }
+
+    .btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      border-radius: 9px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text-main);
+      padding: 9px 14px;
+      min-height: 40px;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s, box-shadow 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--cyan);
+      background: rgba(14, 30, 62, 0.94);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #06b6d4);
+      border-color: #67e8f9;
+      color: #020617;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.38);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #0ea5e9, #22d3ee);
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.58);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #d97706, #fbbf24);
+      border-color: #fde68a;
+      color: #020617;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.35);
+    }
+
+    .btn-amber:hover {
+      background: linear-gradient(135deg, #f59e0b, #fcd34d);
+    }
+
+    .btn-chip {
+      padding: 7px 11px;
+      font-size: 12px;
+      min-height: 36px;
+    }
+
+    .btn-chip.active {
+      background: rgba(34, 211, 238, 0.22);
+      border-color: var(--cyan);
+      color: #67e8f9;
+    }
+
+    .btn-chip.locked {
+      opacity: 0.48;
+      cursor: not-allowed;
+      border-style: dashed;
+    }
+
+    /* Mission / Tutorial Banner */
+    .mission-banner {
+      pointer-events: auto;
+      align-self: flex-start;
+      max-width: 640px;
+      background: rgba(8, 16, 36, 0.88);
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      border-left: 4px solid var(--amber);
+      border-radius: 10px;
+      padding: 8px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .mission-banner.tutorial {
+      border-color: rgba(34, 211, 238, 0.55);
+      border-left-color: var(--cyan);
+    }
+
+    .mission-banner.complete {
+      border-color: rgba(52, 211, 153, 0.6);
+      border-left-color: var(--emerald);
+    }
+
+    .mission-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mission-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      text-transform: uppercase;
+    }
+
+    .mission-banner.tutorial .mission-tag {
+      color: var(--cyan);
+    }
+
+    .mission-banner.complete .mission-tag {
+      color: var(--emerald);
+    }
+
+    .mission-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--text-main);
+      margin-top: 3px;
+    }
+
+    .mission-hint {
+      font-size: 12px;
+      line-height: 1.35;
+      color: #fde68a;
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .mission-hint.success {
+      color: #6ee7b7;
+    }
+
+    /* Bottom Control Dock */
+    .control-dock {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .angle-control {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 190px;
+      flex: 1 1 190px;
+    }
+
+    .angle-control-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .angle-control-head strong {
+      color: var(--amber);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type='range']#angle-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f472b6 0%, #fbbf24 35%, #22d3ee 100%);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type='range']#angle-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #fef08a;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.8);
+      cursor: pointer;
+    }
+
+    input[type='range']#angle-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #fef08a;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.8);
+      cursor: pointer;
+    }
+
+    .divider {
+      width: 1px;
+      height: 30px;
+      background: rgba(148, 163, 184, 0.25);
+    }
+
+    .tools-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Title Screen Overlay */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(6, 14, 34, 0.45), rgba(2, 6, 18, 0.82));
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay-backdrop.hidden {
+      display: none;
+    }
+
+    .title-card {
+      width: min(540px, 100%);
+      background: rgba(8, 16, 36, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-radius: 18px;
+      padding: 28px 26px;
+      text-align: center;
+      box-shadow: 0 0 48px rgba(34, 211, 238, 0.22), 0 16px 40px rgba(0, 0, 0, 0.65);
+    }
+
+    .title-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+
+    .title-heading {
+      font-size: clamp(30px, 5vw, 44px);
+      font-weight: 700;
+      line-height: 1.08;
+      margin: 10px 0 12px;
+      background: linear-gradient(90deg, #67e8f9, #fde047, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-desc {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin: 0 0 20px;
+    }
+
+    .title-formula-pill {
+      display: inline-block;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 999px;
+      padding: 6px 16px;
+      margin-bottom: 22px;
+    }
+
+    .title-cta {
+      width: 100%;
+      max-width: 280px;
+      font-size: 17px;
+      padding: 14px 24px;
+      min-height: 52px;
+    }
+
+    /* Concept / Glossary Modal */
+    .modal-card {
+      width: min(580px, 100%);
+      max-height: min(84dvh, 660px);
+      overflow-y: auto;
+      background: rgba(9, 17, 38, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-radius: 16px;
+      padding: 22px 22px 20px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .modal-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--magenta);
+      text-transform: uppercase;
+    }
+
+    .modal-title {
+      font-size: 22px;
+      font-weight: 700;
+      margin: 3px 0 0;
+      color: var(--text-main);
+    }
+
+    .modal-body p {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      margin: 0 0 12px;
+    }
+
+    .analogy-box {
+      background: rgba(34, 211, 238, 0.1);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #cffafe;
+      margin-bottom: 14px;
+    }
+
+    .formula-box {
+      background: rgba(2, 6, 23, 0.78);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 10px;
+      padding: 10px 14px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .formula-box-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .formula-box-math {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--amber);
+      margin-top: 4px;
+    }
+
+    .glossary-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .glossary-entry {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-term {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cyan);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .glossary-symbol {
+      color: var(--amber);
+      font-size: 13px;
+    }
+
+    .glossary-def {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #e2e8f0;
+      margin-top: 4px;
+    }
+
+    .glossary-ex {
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Milestone Toast */
+    .toast {
+      position: fixed;
+      top: 96px;
+      right: 18px;
+      z-index: 25;
+      background: rgba(6, 78, 59, 0.94);
+      border: 1px solid #34d399;
+      border-radius: 12px;
+      padding: 10px 16px;
+      max-width: 310px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      transform: translateY(-14px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #6ee7b7;
+      text-transform: uppercase;
+    }
+
+    .toast-msg {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-top: 2px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Responsive adjustments for narrow / portrait / landscape phones */
+    @media (max-width: 900px) {
+      .tele-card {
+        min-width: 94px;
+        padding: 5px 9px;
+      }
+      .tele-value {
+        font-size: 17px;
+      }
+      .divider {
+        display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      #hud-layer {
+        padding:
+          max(8px, env(safe-area-inset-top))
+          max(8px, env(safe-area-inset-right))
+          max(8px, env(safe-area-inset-bottom))
+          max(8px, env(safe-area-inset-left));
+      }
+      .telemetry-strip {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        gap: 6px;
+      }
+      .tele-card {
+        min-width: 0;
+        padding: 5px 8px;
+      }
+      .tele-value {
+        font-size: 16px;
+      }
+      .tele-sub {
+        display: none;
+      }
+      .hud-actions {
+        width: 100%;
+        justify-content: flex-end;
+      }
+      .mission-banner {
+        width: 100%;
+        max-width: none;
+        padding: 7px 10px;
+      }
+      .mission-text {
+        font-size: 13px;
+      }
+      .control-dock {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .control-group {
+        width: 100%;
+        gap: 6px;
+      }
+      .control-group #btn-launch {
+        flex: 1 1 auto;
+      }
+      .tools-group {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+        gap: 6px;
+      }
+      .tools-group .btn-chip {
+        padding: 6px 4px;
+        font-size: 11px;
+        min-height: 38px;
+      }
+      .angle-control {
+        min-width: 100%;
+      }
+      .btn {
+        min-height: 40px;
+        font-size: 12.5px;
+        padding: 7px 10px;
+      }
+    }
+
+    @media (max-height: 450px) {
+      /* Compact phone landscape */
+      .tele-sub {
+        display: none;
+      }
+      .tele-card {
+        padding: 4px 8px;
+        min-width: 86px;
+      }
+      .tele-value {
+        font-size: 15px;
+      }
+      .mission-banner {
+        padding: 5px 10px;
+      }
+      .mission-text {
+        font-size: 12px;
+      }
+      .control-dock {
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      .btn {
+        padding: 6px 10px;
+        min-height: 36px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="lab-canvas" aria-label="Superluminal Jet Lab Simulation"></canvas>
+
+  <!-- Main HUD Overlay -->
+  <div id="hud-layer" class="hidden">
+    <div class="hud-top-group">
+      <div class="hud-top-bar">
+        <div class="telemetry-strip" aria-live="polite">
+          <div class="tele-card">
+            <div class="tele-label">True Speed</div>
+            <div class="tele-value val-true" id="val-true-speed">0.98c</div>
+            <div class="tele-sub">Always &lt; 1.00c</div>
+          </div>
+          <div class="tele-card">
+            <div class="tele-label">View Angle θ</div>
+            <div class="tele-value val-angle" id="val-angle">60.0°</div>
+            <div class="tele-sub">90° → 10° to Earth</div>
+          </div>
+          <div class="tele-card">
+            <div class="tele-label">Apparent Speed</div>
+            <div class="tele-value val-apparent" id="val-apparent">1.67c</div>
+            <div class="tele-sub" id="sub-apparent">Optical Illusion</div>
+          </div>
+          <div class="tele-card">
+            <div class="tele-label">Time Compression</div>
+            <div class="tele-value val-comp" id="val-compression">2.0×</div>
+            <div class="tele-sub" id="sub-compression">Δt_obs = 0.51 Δt_emit</div>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button type="button" class="btn" id="btn-glossary">Glossary</button>
+          <button type="button" class="btn" id="btn-mute" aria-label="Toggle Audio">Audio: On</button>
+        </div>
+      </div>
+
+      <div class="mission-banner" id="mission-banner">
+        <div class="mission-head">
+          <span class="mission-tag" id="mission-tag">TUTORIAL</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span style="font-size:12px; color:#94a3b8; font-weight:700;" id="score-badge">0 PTS</span>
+            <button type="button" class="btn btn-chip hidden" id="btn-tutorial-action">Skip</button>
+          </div>
+        </div>
+        <div class="mission-text" id="mission-text"></div>
+        <div class="mission-hint hidden" id="mission-hint"></div>
+      </div>
+    </div>
+
+    <div class="control-dock">
+      <div class="angle-control">
+        <div class="angle-control-head">
+          <span>JET ANGLE θ (DRAG OR SLIDE)</span>
+          <strong id="slider-angle-readout">60.0°</strong>
+        </div>
+        <input type="range" id="angle-slider" min="10" max="90" step="0.5" value="60" aria-label="Jet viewing angle in degrees">
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="control-group">
+        <button type="button" class="btn btn-chip active" id="btn-beta-98">0.98c</button>
+        <button type="button" class="btn btn-chip" id="btn-beta-99">0.99c</button>
+        <button type="button" class="btn btn-amber" id="btn-launch">LAUNCH BLOB</button>
+        <button type="button" class="btn btn-chip" id="btn-slowmo">Slow-Mo</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="tools-group" aria-label="Observatory Tools">
+        <button type="button" class="btn btn-chip locked" id="tool-skyPlane" title="Complete Mission 1 to unlock">Sky-Plane</button>
+        <button type="button" class="btn btn-chip locked" id="tool-wavefrontRuler" title="Complete Mission 2 to unlock">VLBI Ruler</button>
+        <button type="button" class="btn btn-chip locked" id="tool-beamingMeter" title="Complete Mission 3 to unlock">Beaming</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div class="overlay-backdrop" id="title-overlay">
+    <div class="title-card">
+      <div class="title-eyebrow">Relativistic Geometry Observatory</div>
+      <h1 class="title-heading">SUPERLUMINAL JET LAB</h1>
+      <p class="title-desc">
+        Telescopes clock quasar plasma blobs sliding across the sky at 5× the speed of light!
+        Rotate a 0.98c–0.99c jet toward Earth and watch light-travel geometry solve the optical illusion—without breaking relativity.
+      </p>
+      <div class="title-formula-pill">β_app = (β · sin θ) / (1 − β · cos θ)</div>
+      <div>
+        <button type="button" class="btn btn-primary title-cta" id="btn-start-lab">START LAB</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concept Explanation Popup -->
+  <div class="overlay-backdrop hidden" id="concept-modal" role="dialog" aria-modal="true" aria-labelledby="concept-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-tag" id="concept-tag">CONCEPT</div>
+          <h2 class="modal-title" id="concept-title">Concept Title</h2>
+        </div>
+      </div>
+      <div class="modal-body">
+        <p id="concept-summary"></p>
+        <div class="analogy-box" id="concept-analogy"></div>
+        <div class="formula-box">
+          <div class="formula-box-label" id="concept-formula-label">Formula</div>
+          <div class="formula-box-math" id="concept-formula-text"></div>
+        </div>
+        <div style="display:flex; justify-content:flex-end;">
+          <button type="button" class="btn btn-primary" id="btn-concept-close">Got It — Continue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div class="overlay-backdrop hidden" id="glossary-modal" role="dialog" aria-modal="true" aria-labelledby="glossary-heading">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-tag">K–12 &amp; FAMILY REFERENCE</div>
+          <h2 class="modal-title" id="glossary-heading">Relativistic Geometry Glossary</h2>
+        </div>
+        <button type="button" class="btn btn-chip" id="btn-glossary-close">Close</button>
+      </div>
+      <div class="glossary-list" id="glossary-list"></div>
+    </div>
+  </div>
+
+  <!-- Milestone Toast -->
+  <div class="toast" id="milestone-toast" aria-live="polite">
+    <div class="toast-title" id="toast-title">MILESTONE UNLOCKED</div>
+    <div class="toast-msg" id="toast-msg">Sky-Plane Projection Active</div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

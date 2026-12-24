@@ -1,0 +1,1017 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Arrow of Entropy</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-cream: #FAF8F4;
+      --bg-card: #FFFFFF;
+      --bg-soft: #F3EFE8;
+      --ink-dark: #2C3A47;
+      --ink-mid: #576574;
+      --ink-light: #8395A7;
+      --border-soft: #E2DDD5;
+      --coral: #F28482;
+      --coral-deep: #D96462;
+      --mint: #6DC2B1;
+      --mint-deep: #469E8D;
+      --sky: #7FB3D5;
+      --lavender: #A78BFA;
+      --gold: #E9B44C;
+      --shadow-soft: 0 8px 28px rgba(44, 58, 71, 0.08);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --font-serif: 'Spectral', Georgia, serif;
+      --font-sans: 'Varela Round', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-cream);
+      color: var(--ink-dark);
+      font-family: var(--font-sans);
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      gap: 10px;
+    }
+
+    #app.title-active .top-hud,
+    #app.title-active .panel-header,
+    #app.title-active .objective-strip,
+    #app.title-active .controls-body {
+      visibility: hidden;
+    }
+
+    /* Top HUD Bar */
+    .top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 10;
+      min-height: 44px;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .stage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 6px 14px;
+      box-shadow: 0 2px 10px rgba(44, 58, 71, 0.05);
+      min-width: 0;
+    }
+
+    .stage-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--mint);
+      flex-shrink: 0;
+    }
+
+    .stage-label {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .score-chip {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 6px 12px;
+      color: var(--ink-dark);
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      min-width: 40px;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--ink-dark);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-soft);
+      border-color: #CBD5E1;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Main Play Workspace */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.95fr);
+      gap: 12px;
+    }
+
+    /* Particle Box Panel */
+    .box-panel {
+      position: relative;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      border-bottom: 1px solid #EFECE6;
+      background: #FCFBF9;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      color: var(--ink-mid);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .context-badge {
+      font-size: 12px;
+      color: var(--mint-deep);
+      background: rgba(109, 194, 177, 0.14);
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 65%;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+
+    #sim-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #sim-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Tutorial / Objective Banner inside top of box */
+    .objective-strip {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 10px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(6px);
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      box-shadow: 0 4px 16px rgba(44, 58, 71, 0.07);
+    }
+
+    .objective-text {
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--ink-dark);
+    }
+
+    .stability-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .stability-bar-bg {
+      width: 78px;
+      height: 10px;
+      background: #EAE6DF;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .stability-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--mint), var(--gold));
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    .stability-label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--mint-deep);
+      min-width: 36px;
+      text-align: right;
+    }
+
+    /* Right Column: Entropy Graph + Balance Scale Fulcrum */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .graph-panel {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      flex: 0.9;
+      min-height: 130px;
+      overflow: hidden;
+    }
+
+    .entropy-readout {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--coral-deep);
+      transition: color 0.2s ease;
+    }
+
+    .entropy-readout.ordered {
+      color: var(--mint-deep);
+    }
+
+    #graph-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Balance Scale Fulcrum Panel */
+    .fulcrum-panel {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      flex: 1.25;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .fulcrum-visual-wrap {
+      height: 92px;
+      flex-shrink: 0;
+      width: 100%;
+      background: #FCFBF9;
+      border-bottom: 1px solid #EFECE6;
+    }
+
+    #fulcrum-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .controls-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      justify-content: center;
+      overflow-y: auto;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--ink-dark);
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-mid);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #ECE7DF;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 3px solid var(--mint-deep);
+      box-shadow: 0 2px 6px rgba(44, 58, 71, 0.2);
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"].coral-slider::-webkit-slider-thumb {
+      border-color: var(--coral-deep);
+    }
+
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.12);
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .action-btn {
+      flex: 1;
+      min-height: 44px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-soft);
+      color: var(--ink-dark);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 12px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease, box-shadow 0.2s ease;
+    }
+
+    .action-btn:hover {
+      background: #EAE5DC;
+    }
+
+    .action-btn:active {
+      transform: scale(0.97);
+    }
+
+    .action-btn.active-reverse {
+      background: rgba(167, 139, 250, 0.18);
+      border-color: var(--lavender);
+      color: #5B3FA8;
+    }
+
+    .action-btn.pulse-hint {
+      border-color: var(--lavender);
+      box-shadow: 0 0 0 4px rgba(167, 139, 250, 0.28);
+      animation: pulseGlow 1.4s infinite ease-in-out;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.25); }
+      50% { box-shadow: 0 0 0 7px rgba(167, 139, 250, 0.45); }
+    }
+
+    /* Fullscreen Overlays (Title, Mentor Modal, Stage Clear, Summary, Glossary) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(250, 248, 244, 0.68);
+      backdrop-filter: blur(5px);
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay.hidden {
+      display: none;
+      pointer-events: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 500px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 24px;
+      padding: 26px 28px;
+      box-shadow: 0 18px 48px rgba(44, 58, 71, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .title-card {
+      text-align: center;
+      align-items: center;
+      max-width: 470px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--mint-deep);
+      background: rgba(109, 194, 177, 0.15);
+      padding: 4px 12px;
+      border-radius: 999px;
+      display: inline-block;
+      align-self: flex-start;
+    }
+
+    .title-card .eyebrow {
+      align-self: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(32px, 5vw, 44px);
+      line-height: 1.12;
+      color: var(--ink-dark);
+    }
+
+    h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(22px, 3.2vw, 28px);
+      line-height: 1.2;
+      color: var(--ink-dark);
+    }
+
+    .lead {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--ink-mid);
+    }
+
+    .real-world-box {
+      background: #F6F3ED;
+      border-left: 4px solid var(--mint);
+      border-radius: 0 12px 12px 0;
+      padding: 10px 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--ink-dark);
+    }
+
+    .real-world-box strong {
+      color: var(--mint-deep);
+    }
+
+    .primary-btn {
+      min-height: 48px;
+      padding: 10px 24px;
+      border-radius: 999px;
+      border: none;
+      background: var(--ink-dark);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(44, 58, 71, 0.22);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      background: #1E293B;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .secondary-btn {
+      min-height: 44px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--ink-dark);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .badge-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .discovery-badge {
+      background: #F8F6F1;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    .discovery-badge .b-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      color: var(--ink-dark);
+      margin-bottom: 2px;
+    }
+
+    .discovery-badge .b-desc {
+      font-size: 12px;
+      color: var(--ink-mid);
+      line-height: 1.35;
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .glossary-item {
+      background: #F8F6F1;
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    .glossary-item .g-term {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      color: var(--ink-dark);
+      margin-bottom: 3px;
+    }
+
+    .glossary-item .g-def {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--ink-mid);
+    }
+
+    .stage-select-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stage-select-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-soft);
+      background: #FCFBF9;
+      cursor: pointer;
+      text-align: left;
+      font-family: var(--font-sans);
+    }
+
+    .stage-select-btn:hover {
+      background: #F3EFE8;
+    }
+
+    .stage-select-btn .s-name {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      color: var(--ink-dark);
+    }
+
+    .stage-select-btn .s-sub {
+      font-size: 12px;
+      color: var(--ink-mid);
+    }
+
+    .stage-select-btn .s-status {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--mint-deep);
+    }
+
+    /* Portrait Phone Layout */
+    @media (max-width: 720px), (max-aspect-ratio: 4/5) {
+      #app {
+        padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)) 10px;
+        gap: 8px;
+      }
+
+      .top-hud {
+        padding-left: 44px; /* Keep clear of top-left host Play menu on phones */
+      }
+
+      .stage-label {
+        font-size: 14px;
+      }
+
+      .score-chip {
+        display: none;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(210px, 1.15fr) auto;
+        gap: 8px;
+      }
+
+      .right-col {
+        gap: 8px;
+      }
+
+      .graph-panel {
+        flex: none;
+        height: 112px;
+        min-height: 112px;
+      }
+
+      .fulcrum-panel {
+        flex: none;
+      }
+
+      .fulcrum-visual-wrap {
+        height: 62px;
+      }
+
+      .controls-body {
+        padding: 8px 12px;
+        gap: 8px;
+      }
+
+      .panel-header {
+        padding: 6px 10px;
+      }
+
+      .objective-strip {
+        left: 8px;
+        right: 8px;
+        bottom: 6px;
+        padding: 6px 10px;
+      }
+
+      .objective-text {
+        font-size: 12px;
+      }
+    }
+
+    /* Compact Phone Landscape (e.g. 844x390) */
+    @media (max-height: 450px) and (min-width: 600px) {
+      #app {
+        padding: 6px 12px;
+        gap: 6px;
+      }
+
+      .top-hud {
+        min-height: 36px;
+        padding-left: 44px;
+      }
+
+      .icon-btn {
+        min-height: 36px;
+        min-width: 36px;
+        font-size: 12px;
+      }
+
+      .workspace {
+        grid-template-columns: minmax(0, 1.25fr) minmax(270px, 1fr);
+        gap: 8px;
+      }
+
+      .right-col {
+        gap: 6px;
+      }
+
+      .graph-panel {
+        flex: 0.75;
+        min-height: 84px;
+      }
+
+      .fulcrum-visual-wrap {
+        height: 54px;
+      }
+
+      .controls-body {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+
+      .action-btn {
+        min-height: 38px;
+        font-size: 13px;
+      }
+
+      .panel-header {
+        padding: 4px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="title-active">
+    <!-- Top HUD Bar -->
+    <header class="top-hud">
+      <div class="hud-left">
+        <div class="stage-pill">
+          <span class="stage-dot" id="hud-stage-dot"></span>
+          <span class="stage-label" id="hud-stage-title">Tutorial: Microscopic Mirrors</span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="score-chip" id="hud-score">Score: 0</div>
+        <button class="icon-btn" id="btn-stages" type="button" aria-label="Stages">Stages</button>
+        <button class="icon-btn" id="btn-glossary" type="button" aria-label="Field Notes">Notes</button>
+        <button class="icon-btn" id="btn-mute" type="button" aria-label="Toggle Sound">Sound</button>
+      </div>
+    </header>
+
+    <!-- Main Simulation Workspace -->
+    <main class="workspace">
+      <!-- Left: Particle Simulation Box -->
+      <section class="box-panel">
+        <div class="panel-header">
+          <span class="panel-title">Particle Chamber</span>
+          <span class="context-badge" id="hud-context">Real World: Tiny Particle Collisions</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="sim-canvas"></canvas>
+          <div class="objective-strip">
+            <div class="objective-text" id="hud-objective">Tap Reverse Time to test microscopic symmetry.</div>
+            <div class="stability-pill" id="stability-pill">
+              <div class="stability-bar-bg">
+                <div class="stability-bar-fill" id="stability-fill"></div>
+              </div>
+              <span class="stability-label" id="stability-pct">0%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Sweeping Entropy Curve + Balance Scale Fulcrum -->
+      <section class="right-col">
+        <!-- Entropy Curve -->
+        <div class="graph-panel">
+          <div class="panel-header">
+            <span class="panel-title">Sweeping Entropy Curve</span>
+            <span class="entropy-readout" id="hud-entropy">S = 50%</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="graph-canvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Balance Scale Fulcrum -->
+        <div class="fulcrum-panel">
+          <div class="panel-header">
+            <span class="panel-title">Balance Scale Fulcrum</span>
+            <span class="panel-title" id="hud-balance-state" style="color: var(--coral-deep);">Drift Rising</span>
+          </div>
+          <div class="fulcrum-visual-wrap">
+            <canvas id="fulcrum-canvas"></canvas>
+          </div>
+          <div class="controls-body">
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="slider-speed" id="label-speed">Thermal Energy (Particle Speed)</label>
+                <span class="slider-val" id="val-speed">70%</span>
+              </div>
+              <input id="slider-speed" class="coral-slider" type="range" min="10" max="100" value="70">
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="slider-order" id="label-order">Order Weight (Damping Field)</label>
+                <span class="slider-val" id="val-order">20%</span>
+              </div>
+              <input id="slider-order" type="range" min="0" max="100" value="20">
+            </div>
+
+            <div class="action-row">
+              <button class="action-btn" id="btn-reverse" type="button">⟲ Reverse Time</button>
+              <button class="action-btn" id="btn-reset" type="button">↺ Scramble</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Title Screen Overlay (over live animated simulation) -->
+    <div class="overlay" id="overlay-title">
+      <div class="card title-card">
+        <span class="eyebrow">Statistical Mechanics Puzzle</span>
+        <h1>Arrow of Entropy</h1>
+        <p class="lead">
+          Physics equations work identically forward or backward—so why does time march strictly forward?
+          Balance order against thermal drift to uncover the Low-Entropy Big Bang mystery.
+        </p>
+        <div class="btn-group">
+          <button class="primary-btn" id="btn-start" type="button">Begin Journey</button>
+          <button class="secondary-btn hidden" id="btn-continue" type="button" style="display:none;">Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mentor Explanation Modal -->
+    <div class="overlay hidden" id="overlay-mentor">
+      <div class="card">
+        <span class="eyebrow" id="mentor-tag">Physics Concept</span>
+        <h2 id="mentor-title">Why Time Moves Forward</h2>
+        <p class="lead" id="mentor-body"></p>
+        <div class="real-world-box" id="mentor-realworld"></div>
+        <div class="modal-footer">
+          <button class="primary-btn" id="btn-mentor-ok" type="button">Got It</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage Clear Modal -->
+    <div class="overlay hidden" id="overlay-clear">
+      <div class="card">
+        <span class="eyebrow" style="color:#B9831B; background:rgba(233,180,76,0.18);">Crystalline Bloom Achieved</span>
+        <h2 id="clear-title">Stage Complete!</h2>
+        <p class="lead" id="clear-body"></p>
+        <div class="real-world-box" id="clear-takeaway"></div>
+        <div class="modal-footer">
+          <button class="secondary-btn" id="btn-clear-replay" type="button">Replay</button>
+          <button class="primary-btn" id="btn-clear-next" type="button">Next Stage</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Philosopher's Summary Modal -->
+    <div class="overlay hidden" id="overlay-summary">
+      <div class="card" style="max-width: 560px; text-align: center; align-items: center;">
+        <span class="eyebrow">Philosopher's Summary</span>
+        <h2>Master of the Arrow of Time</h2>
+        <p class="lead" id="summary-score-line">
+          You traced entropy from tiny reversible collisions all the way back to the ultra-ordered early universe!
+        </p>
+        <div class="badge-grid" id="summary-badges"></div>
+        <div class="real-world-box" style="text-align:left; width:100%;">
+          <strong>The Big Idea:</strong> We remember the past—and never see a scrambled egg un-scramble—because our universe began in an extraordinarily smooth, low-entropy state, giving entropy room to climb ever since.
+        </div>
+        <div class="btn-group">
+          <button class="secondary-btn" id="btn-summary-stages" type="button">Choose Stage</button>
+          <button class="primary-btn" id="btn-summary-restart" type="button">Play Again</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Field Notes / Glossary Modal -->
+    <div class="overlay hidden" id="overlay-glossary">
+      <div class="card">
+        <span class="eyebrow">Field Notes &amp; Vocabulary</span>
+        <h2>Key Ideas in Plain Language</h2>
+        <div class="glossary-list" id="glossary-list"></div>
+        <div class="modal-footer">
+          <button class="primary-btn" id="btn-glossary-close" type="button">Back to Chamber</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage Selector Modal -->
+    <div class="overlay hidden" id="overlay-stages">
+      <div class="card">
+        <span class="eyebrow">Experiments</span>
+        <h2>Select a Simulation</h2>
+        <div class="stage-select-grid" id="stage-select-grid"></div>
+        <div class="modal-footer">
+          <button class="secondary-btn" id="btn-stages-close" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

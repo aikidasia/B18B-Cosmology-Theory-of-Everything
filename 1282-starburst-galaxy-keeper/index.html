@@ -1,0 +1,1133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Starburst Galaxy Keeper</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(8, 13, 28, 0.84);
+      --bg-panel-solid: rgba(10, 16, 34, 0.96);
+      --border-soft: rgba(148, 185, 255, 0.24);
+      --border-glow: rgba(56, 189, 248, 0.55);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-teal: #2dd4bf;
+      --accent-crimson: #f43f5e;
+      --accent-amber: #fbbf24;
+      --accent-emerald: #34d399;
+      --accent-violet: #a78bfa;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #050712;
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ================= TITLE OVERLAY ================= */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(20px + var(--safe-top)) calc(20px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(20px + var(--safe-left));
+      background: radial-gradient(circle at 50% 45%, rgba(12, 18, 38, 0.35) 0%, rgba(5, 7, 18, 0.78) 100%);
+    }
+
+    .title-card {
+      width: min(560px, 94vw);
+      padding: 28px 30px;
+      border-radius: 20px;
+      background: linear-gradient(160deg, rgba(12, 18, 38, 0.88), rgba(18, 10, 28, 0.9));
+      border: 1px solid rgba(244, 63, 94, 0.38);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 40px rgba(244, 63, 94, 0.16);
+      backdrop-filter: blur(10px);
+      text-align: center;
+    }
+
+    .title-kicker {
+      display: inline-block;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #fda4af;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .title-card h1 {
+      margin: 0 0 10px;
+      font-size: clamp(30px, 5vw, 46px);
+      line-height: 1.05;
+      letter-spacing: 0.02em;
+      background: linear-gradient(120deg, #ffffff 10%, #bae6fd 52%, #fda4af 95%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 4px 20px rgba(56, 189, 248, 0.25);
+    }
+
+    .title-subtitle {
+      margin: 0 auto 18px;
+      max-width: 460px;
+      font-size: 15px;
+      line-height: 1.48;
+      color: #cbd5e1;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+      text-align: left;
+    }
+
+    .pillar {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border-soft);
+    }
+
+    .pillar strong {
+      display: block;
+      font-size: 13px;
+      color: #7dd3fc;
+      margin-bottom: 3px;
+    }
+
+    .pillar span {
+      display: block;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #94a3b8;
+    }
+
+    .title-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      min-height: 48px;
+      padding: 12px 26px;
+      border-radius: 12px;
+      border: 1px solid rgba(253, 164, 175, 0.65);
+      background: linear-gradient(135deg, #e11d48 0%, #f43f5e 50%, #fb7185 100%);
+      color: #ffffff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(244, 63, 94, 0.4);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-secondary {
+      min-height: 48px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: rgba(15, 23, 42, 0.82);
+      color: #e2e8f0;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(30, 41, 59, 0.92);
+      border-color: var(--border-glow);
+    }
+
+    #title-highscore {
+      margin-top: 14px;
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      color: var(--accent-amber);
+      min-height: 18px;
+    }
+
+    /* ================= HUD OVERLAY ================= */
+    #hud-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      gap: 8px;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-plate {
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .timescale-plate {
+      padding: 8px 14px;
+      min-width: 268px;
+      max-width: 360px;
+      /* Keep clear of host Play button on narrow phones */
+      margin-left: 0;
+    }
+
+    .era-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+
+    #era-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #bae6fd;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    #clock-text {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+
+    .clock-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+
+    #clock-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #a78bfa, #f43f5e);
+      transition: width 0.2s linear;
+    }
+
+    .score-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .score-line strong {
+      font-family: 'Space Mono', monospace;
+      color: var(--accent-amber);
+      font-size: 13px;
+    }
+
+    /* Spectrum Toggle */
+    .spectrum-plate {
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .spec-btn {
+      min-height: 38px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #cbd5e1;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .spec-btn:hover {
+      background: rgba(148, 163, 184, 0.14);
+    }
+
+    .spec-btn.active[data-spectrum="visible"] {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #e0f2fe;
+    }
+
+    .spec-btn.active[data-spectrum="infrared"] {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: rgba(52, 211, 153, 0.65);
+      color: #d1fae5;
+    }
+
+    .spec-btn.active[data-spectrum="xray"] {
+      background: rgba(167, 139, 250, 0.24);
+      border-color: rgba(192, 132, 252, 0.7);
+      color: #f3e8ff;
+    }
+
+    /* Utility buttons */
+    .util-plate {
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .util-btn {
+      min-height: 38px;
+      min-width: 44px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-soft);
+      background: rgba(15, 23, 42, 0.75);
+      color: #e2e8f0;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .util-btn:hover {
+      border-color: var(--border-glow);
+      background: rgba(30, 41, 59, 0.9);
+    }
+
+    /* Middle zone: Telemetry & Prologue/Alert banners */
+    .hud-mid {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex: 1;
+      pointer-events: none;
+    }
+
+    #telemetry-panel {
+      pointer-events: auto;
+      padding: 9px 12px;
+      width: 220px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    #tel-band {
+      font-size: 11px;
+      color: #7dd3fc;
+      margin-bottom: 6px;
+      line-height: 1.3;
+    }
+
+    #telemetry-panel[data-spectrum="infrared"] #tel-band { color: #6ee7b7; }
+    #telemetry-panel[data-spectrum="xray"] #tel-band { color: #d8b4fe; }
+
+    .tel-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      row-gap: 3px;
+      column-gap: 8px;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .tel-grid strong {
+      color: #f8fafc;
+      text-align: right;
+    }
+
+    .banner-slot {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 0 6px;
+    }
+
+    #prologue-banner {
+      pointer-events: auto;
+      max-width: 520px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(12, 24, 48, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.65);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    #prologue-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #7dd3fc;
+      margin-bottom: 2px;
+    }
+
+    #prologue-desc {
+      font-size: 13px;
+      line-height: 1.35;
+      color: #f1f5f9;
+    }
+
+    #btn-skip-prologue {
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      background: rgba(30, 41, 59, 0.8);
+      color: #cbd5e1;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    #alert-banner {
+      max-width: 520px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(10, 16, 34, 0.84);
+      border: 1px solid var(--border-soft);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      color: #e2e8f0;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.75);
+    }
+
+    #alert-banner[data-level="warn"] {
+      border-color: rgba(251, 191, 36, 0.65);
+      color: #fde68a;
+    }
+
+    #alert-banner[data-level="danger"] {
+      border-color: rgba(244, 63, 94, 0.8);
+      background: rgba(56, 10, 24, 0.88);
+      color: #fda4af;
+    }
+
+    /* ================= BOTTOM OBSERVATORY DECK ================= */
+    .hud-bottom {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .meters-plate {
+      padding: 10px 14px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px 16px;
+    }
+
+    .meter-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .meter-head strong {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: #f8fafc;
+    }
+
+    .meter-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 40%;
+      border-radius: 999px;
+      transition: width 0.14s linear, background-color 0.2s ease;
+      background: #38bdf8;
+    }
+
+    .meter-fill[data-tone="ok"] { background: linear-gradient(90deg, #0ea5e9, #38bdf8); }
+    .meter-fill[data-tone="star"] { background: linear-gradient(90deg, #3b82f6, #7dd3fc); }
+    .meter-fill[data-tone="wind"] { background: linear-gradient(90deg, #fb7185, #f43f5e); }
+    .meter-fill[data-tone="eco"] { background: linear-gradient(90deg, #10b981, #34d399); }
+    .meter-fill[data-tone="warn"] { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .meter-fill[data-tone="danger"] { background: linear-gradient(90deg, #e11d48, #ff2e5b); }
+
+    .controls-plate {
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .inflow-group {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 150px;
+    }
+
+    .inflow-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: #7dd3fc;
+    }
+
+    .inflow-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      background: rgba(15, 23, 42, 0.85);
+      color: #f8fafc;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-btn:hover {
+      border-color: var(--border-glow);
+    }
+
+    #inflow-slider {
+      flex: 1;
+      accent-color: #38bdf8;
+      height: 24px;
+      cursor: pointer;
+    }
+
+    #sifter-hint {
+      font-size: 11px;
+      color: var(--accent-teal);
+    }
+
+    .nursery-btn {
+      min-height: 48px;
+      min-width: 148px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(125, 211, 252, 0.7);
+      background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+      color: #ffffff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+
+    .nursery-btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    .nursery-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    /* ================= MODALS (CONCEPT / FIELD GUIDE / END) ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 7, 18, 0.72);
+      backdrop-filter: blur(6px);
+    }
+
+    .modal-card {
+      width: min(500px, 94vw);
+      max-height: 86dvh;
+      overflow-y: auto;
+      padding: 24px 26px;
+      border-radius: 18px;
+      background: var(--bg-panel-solid);
+      border: 1px solid var(--border-glow);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-tag {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .modal-card h2 {
+      margin: 0 0 10px;
+      font-size: 24px;
+      color: #ffffff;
+    }
+
+    .modal-card p {
+      margin: 0 0 12px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    .concept-box {
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-soft);
+      margin-bottom: 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .concept-box strong {
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #7dd3fc;
+      margin-bottom: 3px;
+    }
+
+    .concept-tip {
+      border-color: rgba(45, 212, 191, 0.35);
+    }
+
+    .concept-tip strong {
+      color: #5eead4;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* Field guide */
+    .guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .guide-card {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-soft);
+    }
+
+    .guide-card.locked {
+      opacity: 0.52;
+    }
+
+    .guide-card-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+      flex-wrap: wrap;
+    }
+
+    .guide-tag {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+    }
+
+    .guide-card h4 {
+      margin: 0;
+      font-size: 15px;
+      color: #f8fafc;
+    }
+
+    .guide-card p {
+      margin: 0 0 6px;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .guide-rw {
+      color: #94a3b8 !important;
+      font-size: 12px !important;
+    }
+
+    /* End modal */
+    .end-badge {
+      display: inline-block;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      background: rgba(52, 211, 153, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+
+    .end-badge[data-state="gameover"] {
+      background: rgba(244, 63, 94, 0.2);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.5);
+    }
+
+    .end-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .end-stat {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-soft);
+    }
+
+    .end-stat span {
+      display: block;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .end-stat strong {
+      font-family: 'Space Mono', monospace;
+      font-size: 18px;
+      color: #f8fafc;
+    }
+
+    /* ================= RESPONSIVE LAYOUTS ================= */
+    @media (max-width: 900px) {
+      .hud-bottom {
+        grid-template-columns: 1fr;
+      }
+      #telemetry-panel {
+        display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .title-pillars {
+        grid-template-columns: 1fr;
+      }
+      .timescale-plate {
+        min-width: 0;
+        flex: 1;
+      }
+      .spec-btn {
+        min-height: 44px;
+        padding: 6px 9px;
+        font-size: 12px;
+      }
+      .util-btn {
+        min-height: 44px;
+        font-size: 12px;
+      }
+      .step-btn {
+        width: 44px;
+        height: 44px;
+      }
+      .controls-plate {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .nursery-btn {
+        width: 100%;
+      }
+    }
+
+    @media (max-height: 440px) {
+      /* Compact phone landscape */
+      #title-overlay {
+        padding: 10px 14px;
+      }
+      .title-card {
+        padding: 14px 18px;
+        max-height: calc(100dvh - 20px);
+        overflow-y: auto;
+      }
+      .title-kicker {
+        margin-bottom: 6px;
+        font-size: 11px;
+      }
+      .title-card h1 {
+        font-size: 26px;
+        margin-bottom: 6px;
+      }
+      .title-subtitle {
+        font-size: 13px;
+        margin-bottom: 10px;
+      }
+      .title-pillars {
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .pillar {
+        padding: 6px 8px;
+      }
+      .btn-primary, .btn-secondary {
+        min-height: 42px;
+        padding: 8px 18px;
+        font-size: 14px;
+      }
+      #title-highscore {
+        margin-top: 6px;
+      }
+      #hud-overlay {
+        padding: 6px 10px;
+        gap: 4px;
+      }
+      .hud-top {
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+      .timescale-plate {
+        padding: 5px 10px;
+        min-width: 195px;
+      }
+      .spectrum-plate, .util-plate {
+        padding: 4px;
+      }
+      .spec-btn, .util-btn {
+        min-height: 36px;
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      #prologue-banner {
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+      #prologue-title, #prologue-desc {
+        font-size: 12px;
+      }
+      #telemetry-panel {
+        display: none;
+      }
+      .hud-bottom {
+        grid-template-columns: 1.15fr 1fr;
+        gap: 6px;
+      }
+      .meters-plate {
+        padding: 6px 10px;
+        gap: 4px 10px;
+      }
+      .controls-plate {
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      #sifter-hint {
+        display: none;
+      }
+      .nursery-btn {
+        min-height: 40px;
+        min-width: 118px;
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">M82 Cigar Galaxy · Cosmic Ecology Sim</div>
+      <h1>Starburst Galaxy Keeper</h1>
+      <p class="title-subtitle">
+        When companion galaxy M81 grazes past, tidal gravity ignites a 10× starburst boom. Balance cosmic gas inflow, newborn stellar nurseries, and crimson bipolar superwinds across a billion years!
+      </p>
+      <div class="title-pillars">
+        <div class="pillar">
+          <strong>1. Feed &amp; Birth</strong>
+          <span>Dial gas inflow and ignite stellar nurseries in the galactic disk.</span>
+        </div>
+        <div class="pillar">
+          <strong>2. Magnetic Sifter</strong>
+          <span>Drag across rogue gas pockets to drain pressure before blowouts.</span>
+        </div>
+        <div class="pillar">
+          <strong>3. Real Telescopes</strong>
+          <span>Toggle Visible, Infrared, and X-Ray / H-α astronomy views.</span>
+        </div>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start" class="btn-primary">Start Guided Mission</button>
+        <button id="btn-start-quick" class="btn-secondary">Skip Prologue</button>
+      </div>
+      <div id="title-highscore"></div>
+    </div>
+  </div>
+
+  <!-- LIVE GAMEPLAY HUD -->
+  <div id="hud-overlay" class="hidden">
+    <div class="hud-top">
+      <div class="hud-plate timescale-plate">
+        <div class="era-row">
+          <span id="era-title">Era I · Guided Prologue</span>
+          <span id="clock-text">0 Myr / 1.00 Gyr</span>
+        </div>
+        <div class="clock-bar"><div id="clock-bar-fill"></div></div>
+        <div class="score-line">
+          <span>Ecosystem Score</span>
+          <strong id="score-val">0</strong>
+        </div>
+      </div>
+
+      <div class="hud-plate spectrum-plate" role="group" aria-label="Telescope Spectrum">
+        <button class="spec-btn active" data-spectrum="visible">Visible</button>
+        <button class="spec-btn" data-spectrum="infrared">Infrared</button>
+        <button class="spec-btn" data-spectrum="xray">X-Ray / H-α</button>
+      </div>
+
+      <div class="hud-plate util-plate">
+        <button id="btn-guide" class="util-btn" title="Astronomy Field Guide">Guide</button>
+        <button id="btn-speed" class="util-btn" title="Simulation Speed">1×</button>
+        <button id="btn-pause" class="util-btn" title="Pause Simulation">Pause</button>
+        <button id="btn-mute" class="util-btn" title="Toggle Audio">Audio</button>
+      </div>
+    </div>
+
+    <div class="hud-mid">
+      <div id="telemetry-panel" class="hud-plate" data-spectrum="visible">
+        <div id="tel-band">Hubble Optical · 400 – 700 nm</div>
+        <div class="tel-grid">
+          <span>Starbirth Rate</span><strong id="tel-sfr">3.2 M☉/yr</strong>
+          <span>Core Plasma</span><strong id="tel-temp">2.8 MK</strong>
+          <span>Superwind</span><strong id="tel-wind">550 km/s</strong>
+        </div>
+      </div>
+
+      <div class="banner-slot">
+        <div id="prologue-banner">
+          <div>
+            <div id="prologue-title">Step 1 of 4 · Tune Cosmic Gas Inflow</div>
+            <div id="prologue-desc">Use the Gas Inflow slider to bring Gas Pressure into 40–65%.</div>
+          </div>
+          <button id="btn-skip-prologue">Skip</button>
+        </div>
+        <div id="alert-banner" class="hidden" data-level="info"></div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hud-plate meters-plate">
+        <div class="meter-item">
+          <div class="meter-head"><span>Gas Pressure</span><strong id="meter-pressure-val">34%</strong></div>
+          <div class="meter-track"><div id="meter-pressure-fill" class="meter-fill"></div></div>
+        </div>
+        <div class="meter-item">
+          <div class="meter-head"><span>Starburst Rate</span><strong id="meter-starburst-val">28%</strong></div>
+          <div class="meter-track"><div id="meter-starburst-fill" class="meter-fill"></div></div>
+        </div>
+        <div class="meter-item">
+          <div class="meter-head"><span>Supernova Feedback</span><strong id="meter-feedback-val">20%</strong></div>
+          <div class="meter-track"><div id="meter-feedback-fill" class="meter-fill"></div></div>
+        </div>
+        <div class="meter-item">
+          <div class="meter-head"><span>Ecosystem Stability</span><strong id="meter-stability-val">100%</strong></div>
+          <div class="meter-track"><div id="meter-stability-fill" class="meter-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-plate controls-plate">
+        <div class="inflow-group">
+          <div class="inflow-head">
+            <span>Gas Inflow Valve</span>
+            <strong id="inflow-val">32%</strong>
+          </div>
+          <div class="inflow-row">
+            <button id="btn-inflow-minus" class="step-btn" aria-label="Decrease Gas Inflow">−</button>
+            <input id="inflow-slider" type="range" min="0" max="100" value="32" aria-label="Gas Inflow Rate">
+            <button id="btn-inflow-plus" class="step-btn" aria-label="Increase Gas Inflow">+</button>
+          </div>
+          <div id="sifter-hint">Drag across disk to sift rogue gas</div>
+        </div>
+        <button id="btn-nursery" class="nursery-btn">
+          <span id="btn-nursery-label">Ignite Nursery</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDUCATIONAL CONCEPT POP-UP DIALOGUE -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div id="concept-tag" class="modal-tag">COSMIC CONCEPT</div>
+      <h2 id="concept-title">Tidal Gravity</h2>
+      <p id="concept-summary"></p>
+      <div class="concept-box">
+        <strong>Real-World Astronomy</strong>
+        <span id="concept-realworld"></span>
+      </div>
+      <div class="concept-box concept-tip">
+        <strong>Observatory Tip</strong>
+        <span id="concept-tip"></span>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-concept-continue" class="btn-primary">Got It · Resume</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ASTRONOMY FIELD GUIDE MODAL -->
+  <div id="field-guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-tag" style="color: #7dd3fc;">OBSERVATORY GLOSSARY</div>
+      <h2>Cosmic Ecology Field Guide</h2>
+      <div id="field-guide-list" class="guide-list"></div>
+      <div class="modal-footer">
+        <button id="btn-guide-close" class="btn-primary">Back to Observatory</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY / GAME OVER MODAL -->
+  <div id="end-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div id="end-badge" class="end-badge">1.00 BILLION YEARS REACHED</div>
+      <h2 id="end-title">Stable Cosmic Ecosystem Achieved!</h2>
+      <p id="end-subtitle"></p>
+      <div id="end-stats" class="end-stats"></div>
+      <div class="modal-footer">
+        <button id="btn-end-continue" class="btn-secondary">Endless Mode</button>
+        <button id="btn-end-restart" class="btn-primary">New Simulation</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
