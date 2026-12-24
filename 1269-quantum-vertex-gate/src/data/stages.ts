@@ -1,0 +1,405 @@
+import { StageDef, VertexRecipe } from '../types';
+
+const RECIPE_PROTON: VertexRecipe = {
+  id: 'proton',
+  title: 'Assemble a Proton (p⁺)',
+  subtitle: '2 Up + 1 Down quark (Red + Green + Blue) bound by a Gluon',
+  diagramKind: 'baryon_3q',
+  slots: [
+    { id: 'q1', label: 'Quark 1', role: 'quark', rx: -0.58, ry: -0.48, hintSymbol: 'u' },
+    { id: 'q2', label: 'Quark 2', role: 'quark', rx: -0.58, ry: 0.0, hintSymbol: 'u' },
+    { id: 'q3', label: 'Quark 3', role: 'quark', rx: -0.58, ry: 0.48, hintSymbol: 'd' },
+    { id: 'boson', label: 'Force Carrier', role: 'boson', rx: 0.25, ry: 0.0, hintSymbol: 'g' },
+  ],
+  targetChargeThirds: 3, // +1
+  targetChargeLabel: '+1',
+  targetLeptonNumber: 0,
+  requireColorNeutral: 'rgb',
+  requiredBoson: 'g',
+  requiredMatterIds: ['u', 'u', 'd'],
+  resultSymbol: 'p⁺',
+  resultName: 'Proton (uud)',
+  massGainU: 1,
+  scoreReward: 150,
+  detectorNote: 'Track Chamber: Proton (uud) | Charge +1 | Color: R+G+B White | 938 MeV/c²',
+};
+
+const RECIPE_NEUTRON: VertexRecipe = {
+  id: 'neutron',
+  title: 'Assemble a Neutron (n⁰)',
+  subtitle: '1 Up + 2 Down quarks (Red + Green + Blue) bound by a Gluon',
+  diagramKind: 'baryon_3q',
+  slots: [
+    { id: 'q1', label: 'Quark 1', role: 'quark', rx: -0.58, ry: -0.48, hintSymbol: 'u' },
+    { id: 'q2', label: 'Quark 2', role: 'quark', rx: -0.58, ry: 0.0, hintSymbol: 'd' },
+    { id: 'q3', label: 'Quark 3', role: 'quark', rx: -0.58, ry: 0.48, hintSymbol: 'd' },
+    { id: 'boson', label: 'Force Carrier', role: 'boson', rx: 0.25, ry: 0.0, hintSymbol: 'g' },
+  ],
+  targetChargeThirds: 0, // 0
+  targetChargeLabel: '0',
+  targetLeptonNumber: 0,
+  requireColorNeutral: 'rgb',
+  requiredBoson: 'g',
+  requiredMatterIds: ['u', 'd', 'd'],
+  resultSymbol: 'n⁰',
+  resultName: 'Neutron (udd)',
+  massGainU: 1,
+  scoreReward: 175,
+  detectorNote: 'Track Chamber: Neutron (udd) | Charge 0 | Color: R+G+B White | 940 MeV/c²',
+};
+
+const RECIPE_HYDROGEN: VertexRecipe = {
+  id: 'hydrogen',
+  title: 'Bind a Hydrogen Atom (¹H)',
+  subtitle: 'Pair Proton (+1) with Electron (-1) via Photon (γ)',
+  diagramKind: 'atom_em',
+  slots: [
+    { id: 'nuc', label: 'Nucleus', role: 'nucleon', rx: -0.55, ry: -0.36, hintSymbol: 'p⁺' },
+    { id: 'lep', label: 'Orbiting Lepton', role: 'lepton', rx: -0.55, ry: 0.36, hintSymbol: 'e⁻' },
+    { id: 'boson', label: 'EM Carrier', role: 'boson', rx: 0.25, ry: 0.0, hintSymbol: 'γ' },
+  ],
+  targetChargeThirds: 0,
+  targetChargeLabel: '0',
+  targetLeptonNumber: 1,
+  requireColorNeutral: 'none',
+  requiredBoson: 'gamma',
+  requiredMatterIds: ['p+', 'e-'],
+  resultSymbol: '¹H',
+  resultName: 'Hydrogen Atom',
+  massGainU: 1,
+  scoreReward: 200,
+  detectorNote: 'Spectrometer: Neutral ¹H Atom | Net Charge 0 | Bound by EM Photon γ',
+};
+
+const RECIPE_BETA_DECAY: VertexRecipe = {
+  id: 'beta_decay',
+  title: 'Beta-Decay Chain (n⁰ → p⁺ + e⁻ + ν̄ₑ)',
+  subtitle: 'Neutron decays via W⁻ Boson conserving Charge (0) & Lepton Number (0)',
+  diagramKind: 'beta_decay',
+  incomingFixed: { particleId: 'n0', label: 'Incoming n⁰ (Q:0, L:0)' },
+  slots: [
+    { id: 'boson', label: 'Weak Mediator', role: 'boson', rx: -0.15, ry: 0.0, hintSymbol: 'W⁻' },
+    { id: 'out1', label: 'Nucleon Out', role: 'decay_out', rx: 0.45, ry: -0.52, hintSymbol: 'p⁺' },
+    { id: 'out2', label: 'Lepton Out', role: 'decay_out', rx: 0.45, ry: 0.0, hintSymbol: 'e⁻' },
+    { id: 'out3', label: 'Antilepton Out', role: 'decay_out', rx: 0.45, ry: 0.52, hintSymbol: 'ν̄ₑ' },
+  ],
+  targetChargeThirds: 0, // +1 + (-1) + 0 = 0
+  targetChargeLabel: '0',
+  targetLeptonNumber: 0, // 0 + (+1) + (-1) = 0
+  requireColorNeutral: 'none',
+  requiredBoson: 'W-',
+  requiredMatterIds: ['p+', 'e-', 've_bar'],
+  resultSymbol: 'β⁻',
+  resultName: 'Beta-Decay Event',
+  massGainU: 3,
+  scoreReward: 260,
+  detectorNote: 'Weak Vertex: n⁰ → p⁺ + e⁻ + ν̄ₑ via W⁻ | ΔQ = 0, ΔL = 0 Conserved!',
+};
+
+const RECIPE_Z_SCATTER: VertexRecipe = {
+  id: 'z_scatter',
+  title: 'Neutral Weak Scattering (νₑ + e⁻ via Z⁰)',
+  subtitle: 'Neutrino gently nudges an Electron via a neutral Z⁰ Boson',
+  diagramKind: 'weak_neutral',
+  slots: [
+    { id: 'l1', label: 'Neutrino', role: 'lepton', rx: -0.55, ry: -0.36, hintSymbol: 'νₑ' },
+    { id: 'l2', label: 'Electron', role: 'lepton', rx: -0.55, ry: 0.36, hintSymbol: 'e⁻' },
+    { id: 'boson', label: 'Neutral Weak', role: 'boson', rx: 0.25, ry: 0.0, hintSymbol: 'Z⁰' },
+  ],
+  targetChargeThirds: -3, // 0 + (-1) = -1
+  targetChargeLabel: '-1',
+  targetLeptonNumber: 2, // +1 + +1 = +2
+  requireColorNeutral: 'none',
+  requiredBoson: 'Z0',
+  requiredMatterIds: ['ve', 'e-'],
+  resultSymbol: 'Z⁰✓',
+  resultName: 'Neutral Current Event',
+  massGainU: 2,
+  scoreReward: 280,
+  detectorNote: 'Neutrino Tank: νₑ + e⁻ Z⁰ elastic scatter | Charge -1, L:+2 conserved',
+};
+
+const RECIPE_HEAVY_BARYON: VertexRecipe = {
+  id: 'charm_baryon',
+  title: 'Heavy Charmed Baryon (c + s + d)',
+  subtitle: '2nd-Gen Quarks (Charm + Strange + Down) with R+G+B via Gluon',
+  diagramKind: 'baryon_3q',
+  slots: [
+    { id: 'q1', label: 'Heavy Quark 1', role: 'quark', rx: -0.58, ry: -0.48, hintSymbol: 'c' },
+    { id: 'q2', label: 'Heavy Quark 2', role: 'quark', rx: -0.58, ry: 0.0, hintSymbol: 's' },
+    { id: 'q3', label: 'Quark 3', role: 'quark', rx: -0.58, ry: 0.48, hintSymbol: 'd' },
+    { id: 'boson', label: 'Strong Carrier', role: 'boson', rx: 0.25, ry: 0.0, hintSymbol: 'g' },
+  ],
+  targetChargeThirds: 0, // +2/3 - 1/3 - 1/3 = 0
+  targetChargeLabel: '0',
+  targetLeptonNumber: 0,
+  requireColorNeutral: 'rgb',
+  requiredBoson: 'g',
+  requiredMatterIds: ['c', 's', 'd'],
+  resultSymbol: 'Ξ⁰c',
+  resultName: 'Charmed Baryon (csd)',
+  massGainU: 3,
+  scoreReward: 300,
+  detectorNote: 'Collider Calorimeter: Heavy Ξ⁰c (csd) | Q:0 | R+G+B Neutral | 2.47 GeV/c²',
+};
+
+const RECIPE_HIGGS_TOP: VertexRecipe = {
+  id: 'higgs_top',
+  title: 'Higgs Inertia Vertex (t + t̄ + H⁰)',
+  subtitle: 'Top & Antitop Quarks couple to the Higgs Boson (H⁰) gaining mass',
+  diagramKind: 'higgs_coupling',
+  slots: [
+    { id: 'q1', label: 'Top Quark', role: 'quark', rx: -0.55, ry: -0.38, hintSymbol: 't' },
+    { id: 'q2', label: 'Antitop Quark', role: 'quark', rx: -0.55, ry: 0.38, hintSymbol: 't̄' },
+    { id: 'boson', label: 'Higgs Field', role: 'boson', rx: 0.25, ry: 0.0, hintSymbol: 'H⁰' },
+  ],
+  targetChargeThirds: 0, // +2/3 - 2/3 = 0
+  targetChargeLabel: '0',
+  targetLeptonNumber: 0,
+  requireColorNeutral: 'pair',
+  requiredBoson: 'H0',
+  requiredMatterIds: ['t', 't_bar'],
+  resultSymbol: 'H⁰★',
+  resultName: 'Higgs Mass Coupling',
+  massGainU: 4,
+  scoreReward: 350,
+  detectorNote: 'CMS/ATLAS Readout: t-t̄-H⁰ Vertex | Mass-Inertia Coupling Verified | 125 GeV/c²',
+};
+
+const RECIPE_HIGGS_WW: VertexRecipe = {
+  id: 'higgs_ww',
+  title: 'Electroweak Mass Vertex (W⁺ + W⁻ + H⁰)',
+  subtitle: 'W⁺ (+1) and W⁻ (-1) Bosons couple to the Higgs Field (H⁰)',
+  diagramKind: 'higgs_coupling',
+  slots: [
+    { id: 'w1', label: 'W+ Boson', role: 'any', rx: -0.55, ry: -0.38, hintSymbol: 'W⁺' },
+    { id: 'w2', label: 'W- Boson', role: 'any', rx: -0.55, ry: 0.38, hintSymbol: 'W⁻' },
+    { id: 'boson', label: 'Higgs Field', role: 'boson', rx: 0.25, ry: 0.0, hintSymbol: 'H⁰' },
+  ],
+  targetChargeThirds: 0, // +1 + (-1) = 0
+  targetChargeLabel: '0',
+  targetLeptonNumber: 0,
+  requireColorNeutral: 'none',
+  requiredBoson: 'H0',
+  requiredMatterIds: ['W+', 'W-'],
+  resultSymbol: 'H⁰⚡',
+  resultName: 'Weak Boson Inertia',
+  massGainU: 4,
+  scoreReward: 350,
+  detectorNote: 'Electroweak Symmetry Break: W⁺ + W⁻ + H⁰ | Q:0 Conserved | Weak Boson Mass Active',
+};
+
+export const STAGES: StageDef[] = [
+  {
+    id: 1,
+    name: 'Stage 1: Building a Proton',
+    shortTitle: 'Protons & Strong Force',
+    milestoneLabel: 'Hydrogen-1 Nucleus (2 u)',
+    milestoneMassU: 2,
+    unlocks: ['u', 'd', 'g', 'p+'],
+    recipes: [RECIPE_PROTON],
+    targetCompletions: 2,
+    conveyorSpeed: 0.068,
+    spawnInterval: 2.1,
+    spawnPool: [
+      { particleId: 'u', weight: 42 },
+      { particleId: 'd', weight: 28 },
+      { particleId: 'g', weight: 30 },
+    ],
+    isTutorial: true,
+    introWizard: [
+      {
+        badge: 'TUTORIAL • 1 OF 2',
+        title: 'Welcome, Particle Curator!',
+        body: 'Strip away every atom and star, and the universe runs on 17 fundamental quantum fields. Your job is to route incoming particle tiles from the conveyor into the central Feynman Vertex Gate to assemble stable matter!',
+        formula: 'Tap / Click a conveyor tile (or drag it) to route it into a slot. Press SPACE to pause.',
+      },
+      {
+        badge: 'TUTORIAL • 2 OF 2',
+        title: 'Two Golden Rules for a Proton (p⁺)',
+        body: '1. Electric Charge: A Proton needs +1 total charge → combine 2 Up quarks (+2/3 each) + 1 Down quark (-1/3).\n2. Color Charge: Quarks carry Red, Green, or Blue "color charge". To stick together with a Gluon (g), you MUST mix one Red + one Green + one Blue to make neutral white!',
+        formula: 'Q: (+2/3) + (+2/3) + (-1/3) = +1   |   Color: R + G + B = Neutral',
+        realWorld: 'Real World: Protons fuel nuclear fusion inside the Sun, creating the sunlight that warms Earth!',
+      },
+    ],
+    clearWizard: {
+      badge: 'MILESTONE CLEARED • 2 u',
+      title: 'Protons Stabilized!',
+      body: 'You mastered electric charge addition and Red-Green-Blue color neutrality! Next, let’s build the Proton’s neutral partner: the Neutron.',
+      realWorld: 'Unlocked in Curator Log: Neutron (n⁰) assembly blueprints.',
+    },
+  },
+  {
+    id: 2,
+    name: 'Stage 2: Neutral Partner',
+    shortTitle: 'Neutrons & Nuclei',
+    milestoneLabel: 'Helium-3 Core (5 u)',
+    milestoneMassU: 5,
+    unlocks: ['n0'],
+    recipes: [RECIPE_NEUTRON, RECIPE_PROTON, RECIPE_NEUTRON],
+    targetCompletions: 3,
+    conveyorSpeed: 0.075,
+    spawnInterval: 1.9,
+    spawnPool: [
+      { particleId: 'u', weight: 34 },
+      { particleId: 'd', weight: 40 },
+      { particleId: 'g', weight: 26 },
+    ],
+    introWizard: [
+      {
+        badge: 'NEW PARTICLE • NEUTRON (n⁰)',
+        title: 'Zero Electric Charge, Still Color Neutral',
+        body: 'Swap one Up quark for a second Down quark (u + d + d) and the electric charges cancel out to exactly 0! Just like a Proton, you still need Red + Green + Blue quarks plus a Gluon (g).',
+        formula: 'Neutron (udd): (+2/3) + (-1/3) + (-1/3) = 0',
+        realWorld: 'Real World: Without neutrons acting as nuclear buffers, positively charged protons would repel each other and rip atoms apart!',
+      },
+    ],
+    clearWizard: {
+      badge: 'MILESTONE CLEARED • 5 u',
+      title: 'Atomic Nuclei Ready!',
+      body: 'With Protons and Neutrons online, you have unlocked Leptons (Electron e⁻) and the Electromagnetic Force Carrier (Photon γ)!',
+      realWorld: 'Next up: Binding orbiting electrons to nuclei to build complete neutral atoms.',
+    },
+  },
+  {
+    id: 3,
+    name: 'Stage 3: Electromagnetic Glue',
+    shortTitle: 'Atoms & Photons',
+    milestoneLabel: 'Neutral Atoms (8 u)',
+    milestoneMassU: 8,
+    unlocks: ['e-', 'gamma'],
+    recipes: [RECIPE_HYDROGEN],
+    targetCompletions: 3,
+    conveyorSpeed: 0.082,
+    spawnInterval: 1.8,
+    spawnPool: [
+      { particleId: 'p+', weight: 30 },
+      { particleId: 'e-', weight: 30 },
+      { particleId: 'gamma', weight: 26 },
+      { particleId: 'g', weight: 14 },
+    ],
+    introWizard: [
+      {
+        badge: 'NEW FAMILY • LEPTONS & PHOTONS',
+        title: 'Building Neutral Atoms',
+        body: 'Meet the Electron (e⁻), a cool cyan Lepton with electric charge -1. Electrons do NOT feel the Strong Force (Gluons)—instead, they bind to Protons (+1) by exchanging Photons (γ), carriers of the Electromagnetic Force!',
+        formula: 'Hydrogen (¹H): p⁺ (+1) + e⁻ (-1) via γ  →  Net Charge = 0',
+        realWorld: 'Real World: Photon exchange between electrons and nuclei creates all chemistry, water, air, and light!',
+      },
+    ],
+    clearWizard: {
+      badge: 'MILESTONE CLEARED • 8 u',
+      title: 'Electromagnetism Mastered!',
+      body: 'You’ve assembled neutral atoms! Now we dive into the Weak Nuclear Force—unlocking the W⁻ Boson and the ghostly Antineutrino (ν̄ₑ).',
+      realWorld: 'Unlocked: Weak Force (W⁻) & Lepton Number Conservation.',
+    },
+  },
+  {
+    id: 4,
+    name: 'Stage 4: Radioactive Beta Decay',
+    shortTitle: 'Weak Force & Lepton Law',
+    milestoneLabel: 'Carbon-14 Milestone (14 u)',
+    milestoneMassU: 14,
+    unlocks: ['W-', 've', 've_bar'],
+    recipes: [RECIPE_BETA_DECAY],
+    targetCompletions: 2,
+    conveyorSpeed: 0.082,
+    spawnInterval: 1.75,
+    spawnPool: [
+      { particleId: 'W-', weight: 24 },
+      { particleId: 'p+', weight: 24 },
+      { particleId: 'e-', weight: 24 },
+      { particleId: 've_bar', weight: 20 },
+      { particleId: 've', weight: 8 },
+    ],
+    introWizard: [
+      {
+        badge: 'NEW LAW • LEPTON NUMBER CONSERVATION',
+        title: 'How Radioactive Beta Decay Works',
+        body: 'A lone Neutron (n⁰, charge 0, Lepton Number 0) transforms via a W⁻ Boson into a Proton (p⁺) + Electron (e⁻). Because an Electron creates Lepton Number +1, the universe MUST also emit an Antineutrino (ν̄ₑ, Lepton Number -1) so total Lepton Number stays 0!',
+        formula: 'n⁰ → p⁺ + e⁻ + ν̄ₑ   |   Q: +1 - 1 + 0 = 0   |   L: 0 + (+1) + (-1) = 0',
+        realWorld: 'Real World: Beta decay powers Carbon-14 dating of dinosaur-era fossils & ancient artifacts, plus life-saving PET medical imaging!',
+      },
+    ],
+    clearWizard: {
+      badge: 'MILESTONE CLEARED • 14 u (CARBON-14)',
+      title: 'Heavy Quarks & Z⁰ Boson Unlocked!',
+      body: 'Clearing the Carbon-14 milestone upgraded your collider energy! You have unlocked 2nd-generation quarks (Charm & Strange), Muons, and the neutral Z⁰ Boson.',
+      realWorld: 'Check the Standard Model Table [T] to inspect your newly unlocked particles!',
+    },
+  },
+  {
+    id: 5,
+    name: 'Stage 5: Heavy Flavor & Z⁰ Currents',
+    shortTitle: '2nd Gen & Z⁰ Boson',
+    milestoneLabel: 'Collider Frontier (22 u)',
+    milestoneMassU: 22,
+    unlocks: ['c', 's', 'mu-', 'vmu', 'Z0'],
+    recipes: [RECIPE_Z_SCATTER, RECIPE_HEAVY_BARYON, RECIPE_Z_SCATTER],
+    targetCompletions: 3,
+    conveyorSpeed: 0.088,
+    spawnInterval: 1.65,
+    spawnPool: [
+      { particleId: 've', weight: 18 },
+      { particleId: 'e-', weight: 18 },
+      { particleId: 'Z0', weight: 18 },
+      { particleId: 'c', weight: 16 },
+      { particleId: 's', weight: 14 },
+      { particleId: 'd', weight: 10 },
+      { particleId: 'g', weight: 14 },
+    ],
+    introWizard: [
+      {
+        badge: 'COLLIDER UPGRADE • 2ND GENERATION',
+        title: 'Neutral Weak Currents & Heavy Quarks',
+        body: 'You’ll handle two collider detectors in this stage:\n• Z⁰ Neutral Scattering: A Neutrino (νₑ) nudges an Electron (e⁻) via a Z⁰ Boson without swapping charge.\n• Heavy Charmed Baryon: Combine Charm (+2/3) + Strange (-1/3) + Down (-1/3) quarks with R+G+B color neutrality via a Gluon!',
+        formula: 'Z⁰: νₑ + e⁻ (Q:-1, L:+2)   |   Ξ⁰c: c + s + d (Q:0, R+G+B)',
+        realWorld: 'Real World: Massive underground neutrino detectors and CERN’s Large Hadron Collider record these exact Feynman vertices!',
+      },
+    ],
+    clearWizard: {
+      badge: 'MILESTONE CLEARED • 22 u',
+      title: 'The Higgs Field Awakens!',
+      body: 'You have reached maximum collider energy, unlocking the 3rd generation (Top, Bottom, Tau) and the 17th fundamental field: the Higgs Boson (H⁰)!',
+      realWorld: 'Final Stage: Witness how the Higgs field gives elementary particles their inertia (mass).',
+    },
+  },
+  {
+    id: 6,
+    name: 'Stage 6: The Higgs Field & Inertia',
+    shortTitle: 'Higgs Boson (17th Field)',
+    milestoneLabel: 'Standard Model Complete (30 u)',
+    milestoneMassU: 30,
+    unlocks: ['t', 'b', 'tau-', 'vtau', 'H0', 't_bar', 'W+'],
+    recipes: [RECIPE_HIGGS_TOP, RECIPE_HIGGS_WW],
+    targetCompletions: 2,
+    conveyorSpeed: 0.088,
+    spawnInterval: 1.65,
+    spawnPool: [
+      { particleId: 't', weight: 22 },
+      { particleId: 't_bar', weight: 22 },
+      { particleId: 'H0', weight: 24 },
+      { particleId: 'W+', weight: 16 },
+      { particleId: 'W-', weight: 16 },
+    ],
+    introWizard: [
+      {
+        badge: 'FINAL FRONTIER • THE 17TH FIELD',
+        title: 'How the Higgs Field Gives Particles Inertia',
+        body: 'Imagine space filled with invisible cosmic molasses—that is the Higgs Field! Particles that interact strongly with the Higgs Boson (H⁰), like the Top Quark (t) and W Bosons (W⁺/W⁻), feel more resistance to speeding up—which we measure as MASS (inertia)!',
+        formula: 't (+2/3) + t̄ (-2/3) + H⁰ (0)   |   W⁺ (+1) + W⁻ (-1) + H⁰ (0)',
+        realWorld: 'Real World: Discovered at CERN in 2012, the Higgs boson completed the 17-field Standard Model periodic table!',
+      },
+    ],
+    clearWizard: {
+      badge: 'STANDARD MODEL MASTERED!',
+      title: 'Master Particle Curator Certified',
+      body: 'All 17 fundamental quantum fields are now unlocked in your Standard Model Periodic Table! You conserved Electric Charge, Color Charge, and Lepton Number from Protons all the way to the Higgs Field.',
+      realWorld: 'You can replay any stage from the Curator Log or explore every particle in the Standard Model Table [T]!',
+    },
+  },
+];
+
+export function getStageById(id: number): StageDef {
+  return STAGES.find((s) => s.id === id) ?? STAGES[0];
+}

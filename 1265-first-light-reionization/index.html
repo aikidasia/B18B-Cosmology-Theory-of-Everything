@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>First Light: Reionization</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-void: #040712;
+      --panel-bg: rgba(8, 16, 36, 0.88);
+      --panel-border: rgba(94, 206, 255, 0.32);
+      --cyan: #56e0ff;
+      --sapphire: #4895ff;
+      --violet: #b58cff;
+      --mint: #70f5c8;
+      --text-main: #eef7ff;
+      --text-muted: #9eb8d9;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      user-select: none;
+    }
+
+    #cosmos-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Overlay over live animated cosmos */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+      background: radial-gradient(circle at center, rgba(6, 16, 40, 0.45), rgba(3, 6, 16, 0.78));
+      z-index: 30;
+    }
+
+    .title-card {
+      width: min(560px, 94vw);
+      background: rgba(7, 15, 34, 0.88);
+      border: 1px solid rgba(102, 224, 255, 0.4);
+      border-radius: 18px;
+      padding: 28px 26px 24px;
+      text-align: center;
+      box-shadow: 0 0 42px rgba(48, 165, 255, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-kicker {
+      display: inline-block;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(86, 224, 255, 0.12);
+      border: 1px solid rgba(86, 224, 255, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 12px;
+    }
+
+    .title-card h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      text-shadow: 0 0 22px rgba(86, 224, 255, 0.55);
+    }
+
+    .title-subtitle {
+      margin: 0 auto 20px;
+      max-width: 460px;
+      font-size: clamp(14px, 2.2vw, 16px);
+      line-height: 1.5;
+      color: #c8ddf5;
+    }
+
+    .primary-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 12px 28px;
+      border-radius: 12px;
+      border: 1px solid rgba(135, 240, 255, 0.75);
+      background: linear-gradient(135deg, #1b78e8 0%, #37c8ff 100%);
+      color: #031126;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(68, 206, 255, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .primary-cta:hover, .primary-cta:focus-visible {
+      transform: translateY(-1px);
+      box-shadow: 0 0 30px rgba(102, 232, 255, 0.7);
+      outline: none;
+    }
+
+    .sector-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .sector-pill {
+      min-height: 38px;
+      padding: 6px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(110, 195, 255, 0.32);
+      background: rgba(15, 30, 62, 0.75);
+      color: #d6e9ff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .sector-pill:hover {
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    /* HUD Layer */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-plate {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(6px);
+    }
+
+    .stat-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    .stat-value {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .stat-value.cyan { color: var(--cyan); }
+    .stat-value.mint { color: var(--mint); }
+
+    .transparency-wrap {
+      min-width: 148px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2b7fff 0%, #56e0ff 65%, #b8f9ff 100%);
+      box-shadow: 0 0 10px rgba(86, 224, 255, 0.8);
+      transition: width 0.15s linear;
+    }
+
+    .hud-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .hud-btn {
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    .hud-btn:hover {
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    .pill-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(86, 224, 255, 0.18);
+      color: var(--cyan);
+    }
+
+    /* Interactive Tutorial Banner */
+    #tutorial-banner {
+      pointer-events: auto;
+      position: absolute;
+      top: max(68px, calc(env(safe-area-inset-top) + 64px));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(640px, calc(100vw - 24px));
+      background: rgba(9, 24, 52, 0.94);
+      border: 1px solid rgba(86, 224, 255, 0.58);
+      border-radius: 12px;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(86, 224, 255, 0.22);
+    }
+
+    .tut-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    #tutorial-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.03em;
+    }
+
+    #tutorial-body {
+      font-size: 13px;
+      line-height: 1.35;
+      color: #e4f2ff;
+    }
+
+    #btn-skip-tutorial {
+      flex-shrink: 0;
+      min-height: 34px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(158, 184, 217, 0.35);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Spectrometer Readout Card */
+    #scanner-card {
+      pointer-events: auto;
+      position: absolute;
+      right: max(12px, env(safe-area-inset-right));
+      bottom: max(96px, calc(env(safe-area-inset-bottom) + 92px));
+      width: min(270px, calc(100vw - 24px));
+      background: rgba(6, 18, 36, 0.94);
+      border: 1px solid rgba(112, 245, 200, 0.5);
+      border-radius: 12px;
+      padding: 11px 13px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+      font-size: 12px;
+    }
+
+    .scan-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .scan-title {
+      font-weight: 700;
+      color: var(--mint);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+
+    #btn-close-scan {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 16px;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    .scan-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 0;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+    }
+
+    .scan-row span:first-child { color: var(--text-muted); }
+    .scan-row span:last-child { color: #ffffff; text-align: right; }
+
+    .spectrum-bar-label {
+      margin-top: 7px;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .spectrum-track {
+      margin-top: 3px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    #scan-spectrum-fill {
+      height: 100%;
+      width: 20%;
+      background: linear-gradient(90deg, #ff5e7e 0%, #7d8cff 50%, #56e0ff 100%);
+      transition: width 0.2s ease;
+    }
+
+    /* Bottom Tool Dock */
+    .tool-dock {
+      pointer-events: auto;
+      position: absolute;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      max-width: calc(100vw - 20px);
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 7px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(8px);
+    }
+
+    .tool-btn {
+      min-width: 112px;
+      min-height: 56px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(110, 195, 255, 0.22);
+      background: rgba(12, 24, 52, 0.8);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      transition: border-color 0.12s ease, background 0.12s ease, transform 0.1s ease;
+    }
+
+    .tool-btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: rgba(18, 40, 82, 0.92);
+    }
+
+    .tool-btn.active {
+      border-color: var(--cyan);
+      background: rgba(24, 62, 118, 0.95);
+      box-shadow: 0 0 16px rgba(86, 224, 255, 0.35);
+    }
+
+    .tool-btn.locked {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .tool-btn.unaffordable {
+      opacity: 0.72;
+    }
+
+    .tool-btn.pulse-highlight {
+      border-color: var(--mint);
+      box-shadow: 0 0 18px rgba(112, 245, 200, 0.65);
+    }
+
+    .tool-name {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .tool-cost {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--cyan);
+    }
+
+    #tool-scanner .tool-cost {
+      color: var(--mint);
+    }
+
+    /* Status Toast */
+    #status-toast {
+      position: absolute;
+      bottom: max(86px, calc(env(safe-area-inset-bottom) + 82px));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(8, 22, 48, 0.95);
+      border: 1px solid rgba(86, 224, 255, 0.55);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+    }
+
+    /* Educational Modals */
+    #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 16, 0.74);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: rgba(8, 18, 40, 0.96);
+      border: 1px solid rgba(98, 214, 255, 0.45);
+      border-radius: 16px;
+      padding: 22px 22px 18px;
+      box-shadow: 0 12px 44px rgba(0, 0, 0, 0.72), 0 0 28px rgba(64, 175, 255, 0.2);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .modal-badge {
+      display: inline-block;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      background: rgba(86, 224, 255, 0.14);
+      border: 1px solid rgba(86, 224, 255, 0.35);
+      border-radius: 999px;
+      padding: 3px 10px;
+      margin-bottom: 6px;
+    }
+
+    .modal-card h2 {
+      margin: 0;
+      font-size: 22px;
+      color: #ffffff;
+    }
+
+    .modal-body-text {
+      margin: 10px 0 14px;
+      font-size: 15px;
+      line-height: 1.55;
+      color: #d9ecff;
+    }
+
+    .space-fact-box {
+      background: rgba(42, 118, 218, 0.16);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 18px;
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: #c5e6ff;
+    }
+
+    .space-fact-box strong {
+      color: var(--cyan);
+      display: block;
+      margin-bottom: 2px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .secondary-btn {
+      min-height: 42px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(130, 195, 255, 0.38);
+      background: rgba(16, 34, 68, 0.85);
+      color: #e4f2ff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .glossary-list, .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+
+    .glossary-card, .log-card {
+      background: rgba(13, 27, 56, 0.78);
+      border: 1px solid rgba(102, 195, 255, 0.24);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .log-card.locked {
+      opacity: 0.62;
+    }
+
+    .glossary-head, .log-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .glossary-term, .log-title {
+      font-weight: 700;
+      color: #ffffff;
+      font-size: 15px;
+    }
+
+    .glossary-tag, .log-epoch {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--cyan);
+    }
+
+    .log-instrument {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--mint);
+      margin-bottom: 5px;
+    }
+
+    .glossary-def, .log-summary {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #c7dcf5;
+    }
+
+    .victory-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .v-stat {
+      background: rgba(16, 36, 74, 0.78);
+      border: 1px solid rgba(102, 206, 255, 0.28);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .v-stat-num {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .v-stat-lbl {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    /* Compact responsive adjustments for phones & narrow panes */
+    @media (max-width: 720px) {
+      .hud-plate {
+        padding: 5px 9px;
+        gap: 9px;
+      }
+      .transparency-wrap {
+        min-width: 108px;
+      }
+      .stat-value {
+        font-size: 13px;
+      }
+      .hud-btn {
+        min-height: 36px;
+        padding: 5px 9px;
+        font-size: 12px;
+      }
+      .tool-dock {
+        gap: 5px;
+        padding: 5px;
+      }
+      .tool-btn {
+        min-width: 76px;
+        min-height: 50px;
+        padding: 6px 7px;
+      }
+      .tool-name {
+        font-size: 11.5px;
+      }
+      .tool-cost {
+        font-size: 10px;
+      }
+      #tutorial-banner {
+        top: max(106px, calc(env(safe-area-inset-top) + 100px));
+        padding: 7px 10px;
+      }
+      #tutorial-body {
+        font-size: 12px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      .hud-plate {
+        padding: 4px 8px;
+        gap: 8px;
+      }
+      .tool-btn {
+        min-height: 44px;
+        padding: 4px 8px;
+      }
+      #tutorial-banner {
+        top: 50px;
+        padding: 5px 10px;
+      }
+      #tutorial-title {
+        font-size: 11.5px;
+      }
+      #tutorial-body {
+        font-size: 11.5px;
+        line-height: 1.25;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="cosmos-canvas" aria-label="First Light Reionization Cosmic Grid"></canvas>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">Cosmic Reionization Simulation</div>
+      <h1>First Light: Reionization</h1>
+      <p class="title-subtitle">
+        150 million years after the Big Bang, the universe lies trapped in opaque Neutral Hydrogen fog.
+        Ignite primordial stars, early dwarf galaxies, and quasar beacons to lift the Cosmic Dark Ages!
+      </p>
+      <button id="btn-start-game" class="primary-cta" type="button">Begin Reionization</button>
+      <div class="sector-pills">
+        <button class="sector-pill" type="button" data-start-sector="0">Sector I: First Dawn</button>
+        <button class="sector-pill" type="button" data-start-sector="1">Sector II: Cosmic Web</button>
+        <button class="sector-pill" type="button" data-start-sector="2">Sector III: Dawn of Starlight</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="hud-root" class="hidden">
+    <div class="hud-top">
+      <div class="hud-plate">
+        <div class="stat-group">
+          <span class="stat-label" id="hud-sector-name">Sector I: First Dawn</span>
+          <span class="stat-value" id="hud-epoch-val">150M yrs · z=25.0</span>
+        </div>
+        <div class="stat-group transparency-wrap">
+          <span class="stat-label">Universe Transparency</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="stat-value cyan" id="hud-transparency-val">0%</span>
+            <div class="progress-track" style="flex:1;">
+              <div class="progress-fill" id="hud-transparency-bar"></div>
+            </div>
+          </div>
+        </div>
+        <div class="stat-group">
+          <span class="stat-label">Cosmic Energy</span>
+          <span class="stat-value mint" id="hud-energy-val">75</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-log" class="hud-btn" type="button">
+          Log <span id="log-badge" class="pill-badge">0/6</span>
+        </button>
+        <button id="btn-glossary" class="hud-btn" type="button">Glossary</button>
+        <button id="btn-mute" class="hud-btn" type="button" aria-pressed="false">Audio</button>
+      </div>
+    </div>
+
+    <!-- Step-by-Step Interactive Tutorial Wizard Banner -->
+    <div id="tutorial-banner" class="hidden" role="status">
+      <div class="tut-text">
+        <span id="tutorial-title">Step 1 of 4: Ignite First Light</span>
+        <span id="tutorial-body">Click the highlighted tile to ignite your first Pop III Star Nursery.</span>
+      </div>
+      <button id="btn-skip-tutorial" type="button">Skip</button>
+    </div>
+
+    <!-- Spectrometer Telemetry Readout -->
+    <div id="scanner-card" class="hidden">
+      <div class="scan-head">
+        <span class="scan-title">Spectrometer Readout</span>
+        <button id="btn-close-scan" type="button" aria-label="Close Spectrometer">×</button>
+      </div>
+      <div class="scan-row"><span>Target</span><span id="scan-coords">Tile (1, 1)</span></div>
+      <div class="scan-row"><span>Region</span><span id="scan-terrain">Intergalactic Medium</span></div>
+      <div class="scan-row"><span>Neutral H I Fog</span><span id="scan-hi">85% Opaque</span></div>
+      <div class="scan-row"><span>Ionized H II</span><span id="scan-hii">15% Clear</span></div>
+      <div class="scan-row"><span>UV Photon Flux</span><span id="scan-flux">0.0 (Dark)</span></div>
+      <div class="scan-row"><span>Redshift</span><span id="scan-redshift">z = 25.0</span></div>
+      <div class="spectrum-bar-label">Lyman-Alpha UV Light Transmission</div>
+      <div class="spectrum-track"><div id="scan-spectrum-fill"></div></div>
+    </div>
+
+    <!-- Status Toast -->
+    <div id="status-toast" class="hidden" role="status"></div>
+
+    <!-- Bottom Tool Dock -->
+    <div class="tool-dock" role="toolbar" aria-label="Cosmic Light Sources and Instruments">
+      <button id="tool-pop3" class="tool-btn active" type="button">
+        <span class="tool-name">Star Nursery</span>
+        <span class="tool-cost">25 Energy</span>
+      </button>
+      <button id="tool-dwarf" class="tool-btn locked" type="button" disabled>
+        <span class="tool-name">Dwarf Galaxy</span>
+        <span class="tool-cost">Locked</span>
+      </button>
+      <button id="tool-quasar" class="tool-btn locked" type="button" disabled>
+        <span class="tool-name">Quasar Beacon</span>
+        <span class="tool-cost">Locked</span>
+      </button>
+      <button id="tool-scanner" class="tool-btn" type="button">
+        <span class="tool-name">Spectrometer</span>
+        <span class="tool-cost">Scan Fog</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Educational & Victory Modals -->
+  <div id="modal-backdrop" class="hidden">
+    <!-- Concept Pop-Up -->
+    <div id="modal-concept" class="modal-card hidden" role="dialog" aria-modal="true">
+      <div id="concept-badge" class="modal-badge">Cosmology Concept</div>
+      <h2 id="concept-title">Neutral Hydrogen Fog</h2>
+      <p id="concept-plain" class="modal-body-text"></p>
+      <div class="space-fact-box">
+        <strong>Real Space Fact</strong>
+        <span id="concept-fact"></span>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-concept-ok" class="primary-cta" type="button">Got It!</button>
+      </div>
+    </div>
+
+    <!-- Cosmic Glossary -->
+    <div id="modal-glossary" class="modal-card hidden" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <div class="modal-badge">K–12 Astronomy Guide</div>
+          <h2>Cosmic Glossary</h2>
+        </div>
+        <button id="btn-glossary-close" class="secondary-btn" type="button">Close</button>
+      </div>
+      <div id="glossary-list" class="glossary-list"></div>
+    </div>
+
+    <!-- Telescope Observation Log -->
+    <div id="modal-log" class="modal-card hidden" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <div class="modal-badge">Real-World Astrophysics</div>
+          <h2>Telescope Observation Log</h2>
+        </div>
+        <button id="btn-log-close" class="secondary-btn" type="button">Close</button>
+      </div>
+      <div id="log-list" class="log-list"></div>
+    </div>
+
+    <!-- Dawn of Starlight Victory Modal -->
+    <div id="modal-victory" class="modal-card hidden" role="dialog" aria-modal="true">
+      <div class="modal-badge">100% Universe Transparency</div>
+      <h2 id="victory-sector-title">Dawn of Starlight!</h2>
+      <p class="modal-body-text">
+        The opaque neutral-hydrogen fog of the Cosmic Dark Ages has lifted! Starlight now travels freely across this cosmic sector.
+      </p>
+      <div class="victory-stats">
+        <div class="v-stat">
+          <div class="v-stat-num" id="victory-sources">0</div>
+          <div class="v-stat-lbl">Light Sources</div>
+        </div>
+        <div class="v-stat">
+          <div class="v-stat-num" id="victory-merges">0</div>
+          <div class="v-stat-lbl">Bubble Merges</div>
+        </div>
+        <div class="v-stat">
+          <div class="v-stat-num" id="victory-score">0</div>
+          <div class="v-stat-lbl">Research Score</div>
+        </div>
+      </div>
+      <div class="space-fact-box">
+        <strong>Real-World Cosmology</strong>
+        <span id="victory-fact"></span>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-victory-replay" class="secondary-btn" type="button">Replay Sector</button>
+        <button id="btn-victory-next" class="primary-cta" type="button" data-next-sector="1">Next Sector</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

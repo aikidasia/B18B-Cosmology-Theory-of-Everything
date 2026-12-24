@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Dark Energy Forecaster — Hubble Diagram Analytics Lab</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="on-title">
+    <!-- Top HUD Bar -->
+    <header id="top-hud">
+      <div class="hud-left">
+        <div class="brand-mark">
+          <span class="brand-dot"></span>
+          <span class="brand-title">DARK ENERGY FORECASTER</span>
+        </div>
+        <div id="mission-pill" class="mission-pill" role="status" aria-live="polite">
+          <span id="mission-stage-badge" class="stage-badge">STAGE 1/3</span>
+          <span id="mission-goal-text" class="goal-text">Test "Gravity Only" &amp; inspect a distant supernova (z &gt; 0.5)</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button id="btn-glossary" class="hud-btn" type="button" title="Plain-English Cosmology Glossary">Glossary</button>
+        <button id="btn-tutorial" class="hud-btn" type="button" title="Replay Spotlight Tutorial">Guide</button>
+        <button id="btn-mute" class="hud-btn" type="button" aria-label="Toggle Audio">Sound: ON</button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Workspace -->
+    <main id="workspace">
+      <!-- Left: Interactive Hubble Diagram Canvas -->
+      <section id="diagram-stage" aria-label="Interactive Hubble Diagram">
+        <canvas id="hubble-canvas"></canvas>
+
+        <!-- Floating Chart Controls (Top Left: Dataset Switcher) -->
+        <div class="chart-top-left">
+          <div class="dataset-switch" role="group" aria-label="Supernova Dataset">
+            <button id="btn-ds-1998" class="ds-btn active" type="button">1998 Survey (40 SNe)</button>
+            <button id="btn-ds-desi" class="ds-btn" type="button">DESI Frontier</button>
+          </div>
+        </div>
+
+        <!-- Floating Chart Controls (Top Right: Zoom & Legend) -->
+        <div class="chart-top-right">
+          <div class="legend-pills" aria-hidden="true">
+            <span class="leg-item"><i class="dot dot-clean"></i>Clean</span>
+            <span class="leg-item"><i class="dot dot-haze"></i>Haze</span>
+            <span class="leg-item"><i class="dot dot-outlier"></i>Dust/Outlier</span>
+          </div>
+          <div class="zoom-group">
+            <button id="btn-zoom-in" class="icon-btn" type="button" title="Zoom In">+</button>
+            <button id="btn-zoom-out" class="icon-btn" type="button" title="Zoom Out">−</button>
+            <button id="btn-zoom-reset" class="icon-btn" type="button" title="Reset View">Reset</button>
+          </div>
+        </div>
+
+        <!-- Auto Pop-up Concept Card (Non-blocking bottom-left of chart) -->
+        <aside id="concept-toast" class="concept-toast hidden" role="dialog" aria-label="Concept Explanation">
+          <div class="concept-toast-head">
+            <span id="concept-badge" class="concept-badge">NEW CONCEPT</span>
+            <button id="btn-concept-close" class="mini-close" type="button" aria-label="Dismiss">×</button>
+          </div>
+          <h4 id="concept-title">Redshift (z)</h4>
+          <p id="concept-body"></p>
+          <p id="concept-real" class="concept-real"></p>
+          <div class="concept-actions">
+            <button id="btn-concept-glossary" class="link-btn" type="button">All Terms</button>
+            <button id="btn-concept-ok" class="primary-sm-btn" type="button">Got it!</button>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Right: Cosmology Analytics & Inspector Dock -->
+      <aside id="control-dock">
+        <!-- Fit Accuracy & Chi-Squared Meter -->
+        <section id="fit-meter-card" class="dock-card">
+          <div class="card-header-row">
+            <span class="card-label">FIT ACCURACY</span>
+            <span id="verdict-pill" class="verdict-pill poor">POOR FIT</span>
+          </div>
+          <div class="fit-score-row">
+            <div class="fit-score-big"><span id="fit-score-val">0</span><span class="pct">%</span></div>
+            <div class="fit-stats-mini">
+              <div>χ²/dof: <strong id="chi2-val">0.00</strong></div>
+              <div>High-z Δμ: <strong id="highz-res-val">+0.00</strong></div>
+            </div>
+          </div>
+          <div class="meter-track" aria-hidden="true">
+            <div id="fit-meter-fill" class="meter-fill" style="width: 0%"></div>
+          </div>
+          <div id="universe-verdict" class="universe-verdict">
+            <strong id="verdict-title">Gravity-Dominated (Decelerating)</strong>
+            <span id="verdict-detail">Gravity pulls galaxies inward, slowing expansion.</span>
+          </div>
+        </section>
+
+        <!-- Atmospheric Haze & Error Margin Tools -->
+        <section id="hygiene-card" class="dock-card">
+          <div class="card-header-row">
+            <span class="card-label">ERROR MARGIN CHECKS</span>
+            <span id="haze-status-tag" class="mono-tag warn">12 Hazy</span>
+          </div>
+          <div class="btn-row">
+            <button id="btn-calibrate-haze" class="action-btn emerald" type="button">
+              Calibrate Haze
+            </button>
+            <button id="btn-filter-outliers" class="action-btn amber" type="button">
+              Flag Outliers (3)
+            </button>
+          </div>
+        </section>
+
+        <!-- Cosmology Model Sliders & Presets -->
+        <section id="model-controls" class="dock-card">
+          <div class="card-header-row">
+            <span class="card-label">COSMOLOGY MODEL</span>
+            <span class="mono-tag">ΛCDM / wCDM</span>
+          </div>
+
+          <div class="preset-row">
+            <button id="preset-gravity" class="preset-btn" type="button">Gravity Only</button>
+            <button id="preset-lambda" class="preset-btn" type="button">Dark Energy</button>
+            <button id="preset-desi" class="preset-btn amber-outline" type="button">DESI Hint</button>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <label for="slider-om">Matter Density (Ω<sub>m</sub>)</label>
+              <span id="val-om" class="slider-val">1.00</span>
+            </div>
+            <input id="slider-om" type="range" min="0" max="1.2" step="0.01" value="1.00">
+            <div class="slider-sub">Gravity's inward pull from stars &amp; dark matter</div>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <label for="slider-ol">Dark Energy (Ω<sub>Λ</sub>)</label>
+              <span id="val-ol" class="slider-val">0.00</span>
+            </div>
+            <input id="slider-ol" type="range" min="0" max="1.2" step="0.01" value="0.00">
+            <div class="slider-sub">Cosmic push accelerating space (~0.68–0.70 today)</div>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <label for="slider-w">Dark Energy State (w)</label>
+              <span id="val-w" class="slider-val">-1.00</span>
+            </div>
+            <input id="slider-w" type="range" min="-1.5" max="-0.4" step="0.01" value="-1.00">
+            <div class="slider-sub">w = -1.00 is constant • w &gt; -1 tests evolving DESI hints</div>
+          </div>
+
+          <div class="ghost-toggles">
+            <label class="toggle-chip">
+              <input id="chk-ghost-gravity" type="checkbox" checked>
+              <span>Gravity Ref</span>
+            </label>
+            <label class="toggle-chip">
+              <input id="chk-ghost-lambda" type="checkbox">
+              <span>ΛCDM Ref</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Supernova Inspector -->
+        <section id="inspector-card" class="dock-card">
+          <div class="card-header-row">
+            <span class="card-label">SUPERNOVA INSPECTOR</span>
+            <span id="insp-count-tag" class="mono-tag">0/40 Inspected</span>
+          </div>
+          <div id="inspector-empty" class="inspector-empty">
+            Tap or click any of the 40 supernova stars on the Hubble Diagram to inspect its redshift, brightness, and haze notes.
+          </div>
+          <div id="inspector-content" class="inspector-content hidden">
+            <div class="insp-top">
+              <div>
+                <h3 id="insp-name">SN 1998aq</h3>
+                <div id="insp-meta" class="insp-meta">NGC 4526 • Keck Deep Imager</div>
+              </div>
+              <span id="insp-status" class="status-pill clean">CLEAN</span>
+            </div>
+            <div class="insp-metrics">
+              <div class="metric-box">
+                <span class="m-lbl">Redshift z</span>
+                <strong id="insp-z">0.000</strong>
+              </div>
+              <div class="metric-box">
+                <span class="m-lbl">Dimness μ</span>
+                <strong id="insp-mu">00.00</strong>
+              </div>
+              <div class="metric-box">
+                <span class="m-lbl">Error ±σ</span>
+                <strong id="insp-sigma">±0.12</strong>
+              </div>
+            </div>
+            <p id="insp-note" class="insp-note"></p>
+            <div class="btn-row">
+              <button id="btn-insp-calibrate" class="action-btn emerald" type="button">Calibrate Star</button>
+              <button id="btn-insp-exclude" class="action-btn crimson" type="button">Exclude Outlier</button>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Title Screen Overlay (Over Live Animated Hubble Diagram) -->
+    <div id="title-overlay" class="modal-backdrop">
+      <div class="title-card">
+        <div class="title-eyebrow">OBSERVATIONAL COSMOLOGY LAB • 1998 → DESI</div>
+        <h1>DARK ENERGY FORECASTER</h1>
+        <p class="title-desc">
+          In 1998, astronomers expected gravity to slow cosmic expansion. Instead, 40 distant exploding stars looked mysteriously dimmer and farther away—proving <strong>Dark Energy</strong> is accelerating our universe!
+        </p>
+        <div class="title-pills">
+          <span>40 Type Ia Supernovae</span>
+          <span>Haze &amp; Error Calibration</span>
+          <span>ΛCDM &amp; DESI Hints</span>
+        </div>
+        <div class="title-cta-row">
+          <button id="btn-start-mission" class="start-cta" type="button">START MISSION</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Spotlight Tutorial Overlay -->
+    <div id="tutorial-layer" class="tutorial-layer hidden" role="dialog" aria-modal="true" aria-label="Interactive Tutorial">
+      <div id="spotlight-box" class="spotlight-box"></div>
+      <div id="tutorial-card" class="tutorial-card">
+        <div class="tut-head">
+          <span id="tut-step-tag" class="tut-step-tag">STEP 1 OF 5</span>
+          <button id="btn-tut-skip" class="link-btn" type="button">Skip</button>
+        </div>
+        <h3 id="tut-title">Welcome to the Hubble Diagram</h3>
+        <p id="tut-body"></p>
+        <div id="tut-tip" class="tut-tip"></div>
+        <div class="tut-footer">
+          <button id="btn-tut-prev" class="hud-btn" type="button">Back</button>
+          <button id="btn-tut-next" class="primary-sm-btn" type="button">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mission Complete / Final Report Modal -->
+    <div id="milestone-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="milestone-card">
+        <div id="milestone-eyebrow" class="title-eyebrow">DISCOVERY UNLOCKED</div>
+        <h2 id="milestone-title">Cosmic Acceleration Confirmed!</h2>
+        <p id="milestone-body"></p>
+        <div id="milestone-stats" class="milestone-stats"></div>
+        <div class="milestone-actions">
+          <button id="btn-milestone-secondary" class="hud-btn hidden" type="button">Free Explore</button>
+          <button id="btn-milestone-primary" class="start-cta" type="button">Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Glossary Modal -->
+    <div id="glossary-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Cosmology Glossary">
+      <div class="glossary-card">
+        <div class="glossary-head">
+          <div>
+            <div class="title-eyebrow">PLAIN-ENGLISH SCIENCE GUIDE</div>
+            <h2>Cosmology Glossary</h2>
+          </div>
+          <button id="btn-glossary-close" class="hud-btn" type="button">Close</button>
+        </div>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

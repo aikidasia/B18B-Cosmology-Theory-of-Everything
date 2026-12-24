@@ -1,0 +1,1061 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>One in a Billion — Matter-Antimatter Asymmetry Lab</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #060914;
+      --panel-bg: rgba(9, 14, 29, 0.86);
+      --panel-solid: #0b1124;
+      --border-subtle: rgba(110, 168, 254, 0.24);
+      --cyan: #00f0ff;
+      --cyan-soft: #67e8f9;
+      --magenta: #ff2a85;
+      --magenta-soft: #f472b6;
+      --gold: #fcd34d;
+      --gold-bright: #fff7cc;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --crimson: #ef4444;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay shell */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding-left: 44px; /* Keep clear of top-left host Play menu */
+    }
+
+    .hud-left-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 6px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .hud-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .hud-value.cyan { color: var(--cyan); }
+    .hud-value.magenta { color: var(--magenta); }
+    .hud-value.gold { color: var(--gold); }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-icon {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: var(--panel-bg);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-icon:hover, .btn-icon:focus-visible {
+      border-color: var(--cyan);
+      background: rgba(15, 25, 50, 0.94);
+      outline: none;
+    }
+
+    .btn-icon:active {
+      transform: scale(0.95);
+    }
+
+    /* Mid HUD: Tutorial Banner + Compact Telemetry Sidecards */
+    #hud-mid {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex: 1;
+      margin: 6px 0;
+      pointer-events: none;
+    }
+
+    .telemetry-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px 12px;
+      width: 248px;
+      max-width: 34vw;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .ratio-readout {
+      font-family: 'Space Mono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      text-shadow: 0 0 10px rgba(252, 211, 77, 0.45);
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(30, 41, 59, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.12s linear;
+    }
+
+    .meter-fill.gold {
+      background: linear-gradient(90deg, var(--cyan), var(--gold), var(--gold-bright));
+    }
+
+    .meter-fill.stability {
+      background: linear-gradient(90deg, var(--crimson), var(--amber), var(--emerald));
+    }
+
+    .meter-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .meter-row strong {
+      font-family: 'Space Mono', monospace;
+      color: var(--text-main);
+    }
+
+    /* Thermal Spectrograph & Visual Guide */
+    #spectrograph-canvas {
+      width: 100%;
+      height: 44px;
+      border-radius: 6px;
+      background: rgba(4, 8, 18, 0.85);
+      border: 1px solid rgba(100, 116, 139, 0.25);
+      display: block;
+    }
+
+    .thermal-guide-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .thermal-badge {
+      border-radius: 7px;
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      line-height: 1.2;
+    }
+
+    .thermal-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .thermal-dot.stable {
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    .thermal-dot.hot {
+      background: var(--crimson);
+      box-shadow: 0 0 8px var(--crimson);
+      animation: pulseHot 0.55s infinite alternate;
+    }
+
+    @keyframes pulseHot {
+      from { transform: scale(0.85); opacity: 0.7; }
+      to { transform: scale(1.2); opacity: 1; }
+    }
+
+    /* Interactive Tutorial Strip */
+    #tutorial-banner {
+      background: rgba(8, 18, 38, 0.92);
+      border: 1px solid rgba(0, 240, 255, 0.55);
+      box-shadow: 0 8px 24px rgba(0, 240, 255, 0.16);
+      border-radius: 12px;
+      padding: 10px 14px;
+      max-width: 440px;
+      text-align: center;
+      align-self: flex-start;
+      margin: 0 auto;
+    }
+
+    .tut-step-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+      margin-bottom: 3px;
+    }
+
+    .tut-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    /* Bottom Control Console */
+    #hud-bottom {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      width: 100%;
+    }
+
+    .console-bar {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      max-width: 100%;
+      flex-wrap: nowrap;
+    }
+
+    .ctrl-btn {
+      min-width: 108px;
+      min-height: 52px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.08s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .ctrl-btn:active, .ctrl-btn.active {
+      transform: scale(0.95);
+    }
+
+    .ctrl-btn .ctrl-title {
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+    }
+
+    .ctrl-btn .ctrl-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .ctrl-btn.cyan {
+      border-color: rgba(0, 240, 255, 0.55);
+      box-shadow: inset 0 0 14px rgba(0, 240, 255, 0.12);
+    }
+    .ctrl-btn.cyan:hover, .ctrl-btn.cyan.active {
+      border-color: var(--cyan);
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.35);
+    }
+
+    .ctrl-btn.magenta {
+      border-color: rgba(255, 42, 133, 0.55);
+      box-shadow: inset 0 0 14px rgba(255, 42, 133, 0.12);
+    }
+    .ctrl-btn.magenta:hover, .ctrl-btn.magenta.active {
+      border-color: var(--magenta);
+      box-shadow: 0 0 16px rgba(255, 42, 133, 0.35);
+    }
+
+    .ctrl-btn.coolant {
+      border-color: rgba(16, 185, 129, 0.55);
+      box-shadow: inset 0 0 14px rgba(16, 185, 129, 0.14);
+    }
+    .ctrl-btn.coolant:hover, .ctrl-btn.coolant.active {
+      border-color: var(--emerald);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.35);
+    }
+
+    .ctrl-btn.cp-primary {
+      min-width: 148px;
+      border-color: rgba(252, 211, 77, 0.85);
+      background: linear-gradient(135deg, rgba(0, 140, 175, 0.38), rgba(180, 125, 15, 0.42));
+      box-shadow: 0 0 18px rgba(252, 211, 77, 0.25);
+    }
+    .ctrl-btn.cp-primary:hover, .ctrl-btn.cp-primary.active {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 24px rgba(252, 211, 77, 0.5);
+    }
+    .ctrl-btn.locked {
+      opacity: 0.45;
+      filter: grayscale(0.6);
+    }
+
+    .charge-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 3px;
+      background: var(--gold);
+      width: 100%;
+      transition: width 0.08s linear;
+    }
+
+    /* Modals & Title Screen */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 18, 0.62);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    .title-backdrop {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 42%, rgba(6, 10, 24, 0.35), rgba(4, 6, 16, 0.82));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 25;
+      pointer-events: auto;
+    }
+
+    .title-card {
+      background: rgba(8, 13, 28, 0.88);
+      border: 1px solid rgba(0, 240, 255, 0.38);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(0, 240, 255, 0.14);
+      border-radius: 20px;
+      padding: 28px 32px;
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      backdrop-filter: blur(12px);
+    }
+
+    .title-eyebrow {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .title-heading {
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.05;
+      margin: 0 0 10px 0;
+      background: linear-gradient(90deg, var(--cyan), var(--gold-bright), var(--magenta));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 10px rgba(0, 240, 255, 0.25));
+    }
+
+    .title-sub {
+      font-size: 16px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      margin: 0 0 18px 0;
+    }
+
+    .title-highlights {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 22px;
+      text-align: left;
+    }
+
+    .highlight-chip {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.3;
+      color: #cbd5e1;
+    }
+
+    .highlight-chip strong {
+      display: block;
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .btn-primary {
+      min-height: 52px;
+      padding: 12px 28px;
+      border-radius: 12px;
+      border: 2px solid var(--cyan);
+      background: linear-gradient(135deg, rgba(0, 200, 225, 0.28), rgba(255, 42, 133, 0.28));
+      color: #ffffff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      transform: translateY(-1px);
+      box-shadow: 0 0 32px rgba(0, 240, 255, 0.55);
+      outline: none;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--gold);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* Explanation Dialogue Card */
+    .dialog-card {
+      background: var(--panel-solid);
+      border: 1.5px solid rgba(0, 240, 255, 0.45);
+      border-radius: 18px;
+      padding: 20px 22px;
+      max-width: 560px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .dialog-portrait {
+      width: 72px;
+      height: 72px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(0, 240, 255, 0.5);
+      background: radial-gradient(circle, rgba(0, 240, 255, 0.2), rgba(10, 15, 35, 0.9));
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .dialog-tag {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+    }
+
+    .dialog-title {
+      font-size: 22px;
+      margin: 2px 0 0 0;
+      color: var(--text-main);
+    }
+
+    .dialog-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #dbeafe;
+      margin: 0;
+    }
+
+    .dialog-callout {
+      background: rgba(0, 240, 255, 0.08);
+      border-left: 3px solid var(--gold);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--gold-bright);
+    }
+
+    /* Glossary Modal */
+    .glossary-card {
+      background: var(--panel-solid);
+      border: 1.5px solid rgba(255, 42, 133, 0.45);
+      border-radius: 18px;
+      padding: 20px 22px;
+      max-width: 640px;
+      width: 100%;
+      max-height: 82dvh;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    .glossary-list {
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      padding-right: 4px;
+    }
+
+    .glossary-item {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .glossary-term {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--cyan-soft);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .glossary-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(252, 211, 77, 0.16);
+      color: var(--gold);
+    }
+
+    .glossary-def {
+      font-size: 14px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      margin: 0;
+    }
+
+    /* Toast notification */
+    #toast-banner {
+      position: fixed;
+      bottom: calc(84px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(12, 20, 42, 0.95);
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      z-index: 20;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.2s ease;
+    }
+
+    /* Responsive adjustments for narrow editor panes & phones */
+    @media (max-width: 900px) {
+      .telemetry-panel {
+        width: 208px;
+        padding: 8px 10px;
+      }
+      .ctrl-btn {
+        min-width: 84px;
+        padding: 7px 10px;
+      }
+      .ctrl-btn.cp-primary {
+        min-width: 118px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      #hud-top {
+        padding-left: 44px;
+        flex-wrap: wrap;
+      }
+      .hud-pill {
+        padding: 5px 9px;
+      }
+      .hud-value {
+        font-size: 14px;
+      }
+      #hud-mid {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+      .telemetry-panel {
+        width: 100%;
+        max-width: 100%;
+      }
+      #panel-thermal {
+        display: none; /* Compact view in portrait: thermal shown on canvas + compact pill */
+      }
+      .title-highlights {
+        grid-template-columns: 1fr;
+      }
+      .console-bar {
+        width: 100%;
+        gap: 6px;
+        padding: 6px;
+      }
+      .ctrl-btn {
+        flex: 1;
+        min-width: 0;
+        min-height: 52px;
+        padding: 6px 4px;
+      }
+      .ctrl-btn.cp-primary {
+        flex: 1.35;
+        min-width: 0;
+      }
+      .ctrl-btn .ctrl-title {
+        font-size: 13px;
+      }
+      .ctrl-btn .ctrl-sub {
+        font-size: 10px;
+      }
+    }
+
+    @media (max-height: 440px) {
+      /* Landscape phone (844x390) */
+      #ui-root {
+        padding: 6px 10px;
+      }
+      .telemetry-panel {
+        width: 196px;
+        padding: 6px 8px;
+        gap: 5px;
+      }
+      #spectrograph-canvas {
+        height: 30px;
+      }
+      .thermal-guide-row {
+        display: none;
+      }
+      .ctrl-btn {
+        min-height: 44px;
+        padding: 4px 10px;
+      }
+      .title-card {
+        padding: 16px 20px;
+      }
+      .title-highlights {
+        display: none;
+      }
+      #toast-banner {
+        bottom: calc(64px + var(--safe-bottom));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-left-cluster">
+        <div class="hud-pill">
+          <div>
+            <div class="hud-label" id="hud-epoch-tag">EPOCH 1 / 4</div>
+            <div class="hud-value cyan" id="hud-epoch-name">The Great Annihilation</div>
+          </div>
+        </div>
+        <div class="hud-pill">
+          <div>
+            <div class="hud-label">SCORE</div>
+            <div class="hud-value gold" id="hud-score">0</div>
+          </div>
+        </div>
+        <div class="hud-pill">
+          <div>
+            <div class="hud-label">BARYONS SAVED</div>
+            <div class="hud-value cyan" id="hud-baryons">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions interactive">
+        <button class="btn-icon" id="btn-glossary" type="button" aria-label="Open Glossary">GLOSSARY</button>
+        <button class="btn-icon" id="btn-guide" type="button" aria-label="Open Concept Guide">GUIDE</button>
+        <button class="btn-icon" id="btn-mute" type="button" aria-label="Toggle Audio">SFX ON</button>
+      </div>
+    </div>
+
+    <!-- Middle Telemetry & Tutorial -->
+    <div id="hud-mid" class="hidden">
+      <!-- Left: Cosmic Photon-to-Baryon Ratio & Stability -->
+      <div class="telemetry-panel" id="panel-ratio">
+        <div class="panel-title">
+          <span>COSMIC RATIO</span>
+          <span style="color: var(--gold); white-space: nowrap;">TARGET 10⁹ : 1</span>
+        </div>
+        <div class="ratio-readout" id="hud-ratio-text">∞ : 1 (Pure Light)</div>
+        <div class="meter-track">
+          <div class="meter-fill gold" id="meter-ratio-fill"></div>
+        </div>
+        <div class="meter-row">
+          <span>Epoch Progress</span>
+          <strong id="hud-progress-pct">0%</strong>
+        </div>
+        <div class="meter-row">
+          <span>Containment Stability</span>
+          <strong id="hud-stability-pct">100%</strong>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill stability" id="meter-stability-fill" style="width: 100%;"></div>
+        </div>
+        <div class="meter-row">
+          <span>CP Asymmetry (η)</span>
+          <strong id="hud-eta-val" style="color: var(--cyan);">0.0 × 10⁻¹⁰</strong>
+        </div>
+      </div>
+
+      <!-- Center: Non-blocking Interactive Tutorial Step -->
+      <div id="tutorial-banner" class="hidden">
+        <div class="tut-step-tag" id="tut-step-label">TUTORIAL STEP 1 / 3</div>
+        <p class="tut-text" id="tut-step-text">Keep the balance scale level!</p>
+      </div>
+
+      <!-- Right: Thermal Spectrograph & Visual Guide -->
+      <div class="telemetry-panel" id="panel-thermal">
+        <div class="panel-title">
+          <span>THERMAL SPECTROGRAPH</span>
+          <span id="hud-temp-status" style="color: var(--emerald);">STABLE</span>
+        </div>
+        <canvas id="spectrograph-canvas" width="224" height="44"></canvas>
+        <div class="meter-row">
+          <span style="color: var(--cyan);">Matter Chamber</span>
+          <strong id="hud-temp-matter">420 GeV</strong>
+        </div>
+        <div class="meter-row">
+          <span style="color: var(--magenta);">Antimatter Chamber</span>
+          <strong id="hud-temp-anti">415 GeV</strong>
+        </div>
+        <div class="thermal-guide-row">
+          <div class="thermal-badge">
+            <span class="thermal-dot stable"></span>
+            <span><strong>Stable:</strong> Smooth orbit</span>
+          </div>
+          <div class="thermal-badge">
+            <span class="thermal-dot hot"></span>
+            <span><strong>Hot:</strong> Erratic jitter</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Lab Console -->
+    <div id="hud-bottom" class="hidden">
+      <div class="console-bar interactive">
+        <button class="ctrl-btn cyan" id="btn-trim-left" type="button">
+          <span class="ctrl-title">◀ MATTER</span>
+          <span class="ctrl-sub" id="sub-trim-left">Key A / ←</span>
+        </button>
+
+        <button class="ctrl-btn coolant" id="btn-coolant" type="button">
+          <span class="ctrl-title">❄ COOLANT</span>
+          <span class="ctrl-sub" id="sub-coolant">Key C / Tap Chamber</span>
+          <span class="charge-bar" id="bar-coolant" style="background: var(--emerald);"></span>
+        </button>
+
+        <button class="ctrl-btn cp-primary" id="btn-cp-inject" type="button">
+          <span class="ctrl-title">✦ INJECT CP</span>
+          <span class="ctrl-sub" id="sub-cp">SPACE · +10⁻⁹ Bias</span>
+          <span class="charge-bar" id="bar-cp"></span>
+        </button>
+
+        <button class="ctrl-btn magenta" id="btn-trim-right" type="button">
+          <span class="ctrl-title">ANTIMATTER ▶</span>
+          <span class="ctrl-sub" id="sub-trim-right">Key D / →</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="toast-banner" class="hidden"></div>
+
+  <!-- Title Screen Overlay (over live animated lab) -->
+  <div id="title-overlay" class="title-backdrop">
+    <div class="title-card">
+      <div class="title-eyebrow">COSMOLOGY LAB · t = 10⁻⁶ SECONDS AFTER THE BIG BANG</div>
+      <h1 class="title-heading">ONE IN A BILLION</h1>
+      <p class="title-sub">
+        Matter (<span style="color: var(--cyan); font-weight: 700;">Cyan</span>) and Antimatter (<span style="color: var(--magenta); font-weight: 700;">Magenta</span>) should have erased each other into pure light. Balance the chambers, inject a tiny <strong>CP-Violation</strong> asymmetry, and save the 1 extra particle per billion that built every star, planet, and person!
+      </p>
+      <div class="title-highlights">
+        <div class="highlight-chip">
+          <strong style="color: var(--cyan);">1. Balance Fulcrum</strong>
+          Keep Matter &amp; Antimatter streams aligned on the scale.
+        </div>
+        <div class="highlight-chip">
+          <strong style="color: var(--gold);">2. Inject CP Bias</strong>
+          Nudge decay toward the cosmic 10⁹ : 1 photon-to-baryon ratio.
+        </div>
+        <div class="highlight-chip">
+          <strong style="color: var(--emerald);">3. Cool Chambers</strong>
+          Vent rapid annihilation heat before plasma overheats.
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" id="btn-start-game" type="button">LAUNCH LAB</button>
+        <button class="btn-secondary" id="btn-title-glossary" type="button">K–12 GLOSSARY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Automatic Concept Explanation Modal -->
+  <div id="explanation-modal" class="modal-backdrop hidden">
+    <div class="dialog-card">
+      <div class="dialog-header">
+        <img class="dialog-portrait" src="assets/sprites/cosmologist_portrait.png" alt="Dr. Nova, Particle Cosmologist">
+        <div>
+          <div class="dialog-tag" id="exp-tag">LAB BRIEFING</div>
+          <h2 class="dialog-title" id="exp-title">Welcome to the Lab</h2>
+        </div>
+      </div>
+      <p class="dialog-body" id="exp-body"></p>
+      <div class="dialog-callout" id="exp-callout"></div>
+      <div class="btn-row" style="justify-content: flex-end; margin-top: 4px;">
+        <button class="btn-secondary" id="btn-exp-skip" type="button">Skip Briefings</button>
+        <button class="btn-primary" id="btn-exp-continue" type="button" style="min-height: 44px; font-size: 15px; padding: 10px 20px;">CONTINUE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="glossary-card">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+        <div>
+          <div class="dialog-tag">ACCESSIBLE K–12 COSMOLOGY REFERENCE</div>
+          <h2 class="dialog-title" style="margin-top: 2px;">Particle Physics Glossary</h2>
+        </div>
+        <button class="btn-secondary" id="btn-glossary-close" type="button">CLOSE</button>
+      </div>
+      <div class="glossary-list" id="glossary-list"></div>
+    </div>
+  </div>
+
+  <!-- Epoch Complete / Victory / Game Over Modal -->
+  <div id="result-modal" class="modal-backdrop hidden">
+    <div class="dialog-card" style="text-align: center;">
+      <div class="dialog-tag" id="res-tag">EPOCH COMPLETE</div>
+      <h2 class="dialog-title" id="res-title" style="font-size: 28px;">Cosmic Balance Achieved!</h2>
+      <p class="dialog-body" id="res-body"></p>
+      <div class="title-highlights" style="margin: 4px 0;">
+        <div class="highlight-chip">
+          <strong style="color: var(--gold);">Photon : Baryon</strong>
+          <span id="res-ratio" style="font-family: 'Space Mono', monospace;">10⁹ : 1</span>
+        </div>
+        <div class="highlight-chip">
+          <strong style="color: var(--cyan);">Baryons Saved</strong>
+          <span id="res-baryons" style="font-family: 'Space Mono', monospace;">0</span>
+        </div>
+        <div class="highlight-chip">
+          <strong style="color: var(--emerald);">Lab Score</strong>
+          <span id="res-score" style="font-family: 'Space Mono', monospace;">0</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" id="btn-res-primary" type="button">NEXT EPOCH</button>
+        <button class="btn-secondary" id="btn-res-secondary" type="button">SANDBOX LAB</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

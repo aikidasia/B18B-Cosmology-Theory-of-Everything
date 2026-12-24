@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Quantum Slit Lab</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="bench-canvas" aria-label="Quantum Slit Lab Optical Bench"></canvas>
+
+    <!-- Live Title Overlay -->
+    <div id="title-overlay" class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-heading">
+      <div class="title-card">
+        <div class="title-eyebrow">OPTICS BENCH // QUANTUM INTERFEROMETER</div>
+        <h1 id="title-heading" class="title-logo">QUANTUM SLIT LAB</h1>
+        <p class="title-subtitle">
+          Fire single electrons, photons, and atoms through twin slits. Watch wave interference emerge dot by dot—then flip the which-slit detector to collapse the wave!
+        </p>
+        <div class="title-highlights">
+          <span class="pill">Wave-Particle Duality</span>
+          <span class="pill">Live Histogram</span>
+          <span class="pill">Lab Badges &amp; Missions</span>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start" class="btn-primary btn-lg" type="button">ENTER LAB</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Gameplay HUD -->
+    <div id="hud" class="hud hidden">
+      <!-- Top Telemetry Bar -->
+      <header class="top-bar">
+        <div class="brand-cluster">
+          <span class="brand-dot" id="status-dot"></span>
+          <span class="brand-title">QUANTUM SLIT LAB</span>
+          <span class="mode-badge" id="mode-badge">WAVE MODE</span>
+        </div>
+
+        <div class="telemetry-cluster">
+          <div class="stat-chip" title="Total particles detected on screen">
+            <span class="stat-label">SHOTS</span>
+            <span class="stat-value" id="stat-shots">0</span>
+          </div>
+          <div class="stat-chip" title="Effective de Broglie or optical wavelength">
+            <span class="stat-label">λ WAVE</span>
+            <span class="stat-value" id="stat-lambda">1.00 nm</span>
+          </div>
+          <div class="stat-chip" title="Lab research points">
+            <span class="stat-label">SCORE</span>
+            <span class="stat-value" id="stat-score">0</span>
+          </div>
+        </div>
+
+        <div class="nav-cluster">
+          <button id="btn-missions" class="btn-nav" type="button" title="Predictions &amp; Lab Missions">
+            <span>Missions</span>
+            <span class="nav-count" id="nav-missions-count">0/5</span>
+          </button>
+          <button id="btn-encyclopedia" class="btn-nav" type="button" title="Quantum Encyclopedia">
+            <span>Encyclopedia</span>
+            <span class="nav-count" id="nav-encyc-count">1/6</span>
+          </button>
+          <button id="btn-badges" class="btn-nav" type="button" title="Lab Badges">
+            <span>Badges</span>
+            <span class="nav-count" id="nav-badges-count">0/6</span>
+          </button>
+          <button id="btn-tutorial" class="btn-icon" type="button" title="Replay Guided Tutorial" aria-label="Replay Guided Tutorial">?</button>
+          <button id="btn-mute" class="btn-icon" type="button" title="Toggle Audio" aria-label="Toggle Audio">🔊</button>
+        </div>
+      </header>
+
+      <!-- Step-by-Step Onboarding Wizard Banner (non-blocking) -->
+      <aside id="wizard-card" class="wizard-card hidden" aria-live="polite">
+        <div class="wizard-header">
+          <span class="wizard-step-tag" id="wizard-step-tag">STEP 1 OF 5</span>
+          <div class="wizard-actions-top">
+            <button id="btn-wizard-skip" class="btn-text" type="button">Skip Tour</button>
+          </div>
+        </div>
+        <h2 id="wizard-title" class="wizard-title">Welcome to the Quantum Bench</h2>
+        <p id="wizard-body" class="wizard-body"></p>
+        <div class="wizard-footer">
+          <span id="wizard-hint" class="wizard-hint"></span>
+          <button id="btn-wizard-next" class="btn-primary btn-sm" type="button">Next</button>
+        </div>
+      </aside>
+
+      <!-- Auto Concept Explanation Dialogue Card -->
+      <aside id="concept-popup" class="concept-popup hidden" role="status" aria-live="polite">
+        <div class="concept-header">
+          <span class="concept-badge">NEW CONCEPT DISCOVERED</span>
+          <button id="btn-concept-close" class="btn-close-sm" type="button" aria-label="Close explanation">✕</button>
+        </div>
+        <h3 id="concept-title" class="concept-title"></h3>
+        <p id="concept-body" class="concept-body"></p>
+        <div class="concept-realworld" id="concept-realworld"></div>
+        <div class="concept-footer">
+          <button id="btn-concept-encyc" class="btn-secondary btn-sm" type="button">Open Encyclopedia</button>
+          <button id="btn-concept-ok" class="btn-primary btn-sm" type="button">Got It</button>
+        </div>
+      </aside>
+
+      <!-- Unlock Toast Notification -->
+      <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite">
+        <span class="toast-icon" id="toast-icon">★</span>
+        <div class="toast-copy">
+          <div class="toast-title" id="toast-title">Badge Unlocked!</div>
+          <div class="toast-sub" id="toast-sub">Wave Observer</div>
+        </div>
+      </div>
+
+      <!-- Bottom Control Deck -->
+      <section class="control-deck" id="control-deck" aria-label="Interferometer Controls">
+        <!-- Particle & Emitter Group -->
+        <div class="control-group group-particle">
+          <div class="group-label">PARTICLE SOURCE</div>
+          <div class="segmented" role="group" aria-label="Particle Type">
+            <button class="seg-btn active" data-particle="electron" type="button">Electron</button>
+            <button class="seg-btn" data-particle="photon" type="button">Photon</button>
+            <button class="seg-btn" data-particle="atom" type="button">Atom</button>
+          </div>
+          <div class="slider-row">
+            <label for="slider-momentum" id="label-momentum">Speed / Mass</label>
+            <input id="slider-momentum" type="range" min="0.4" max="2.4" step="0.05" value="1.0">
+            <span class="slider-val" id="val-momentum">1.0×</span>
+          </div>
+        </div>
+
+        <!-- Slits & Optics Group -->
+        <div class="control-group group-optics">
+          <div class="group-label">TWIN-SLIT OPTICS</div>
+          <div class="slider-row">
+            <label for="slider-slit-width">Slit Width</label>
+            <input id="slider-slit-width" type="range" min="0.5" max="2.0" step="0.05" value="1.0">
+            <span class="slider-val" id="val-slit-width">1.0 μm</span>
+          </div>
+          <div class="slider-row">
+            <label for="slider-slit-sep">Slit Spacing</label>
+            <input id="slider-slit-sep" type="range" min="0.6" max="2.2" step="0.05" value="1.2">
+            <span class="slider-val" id="val-slit-sep">1.2 μm</span>
+          </div>
+          <div class="slider-row">
+            <label for="slider-wavelength">Wavelength</label>
+            <input id="slider-wavelength" type="range" min="0.5" max="2.0" step="0.05" value="1.0">
+            <span class="slider-val" id="val-wavelength">1.00×</span>
+          </div>
+        </div>
+
+        <!-- Firing Controls Group -->
+        <div class="control-group group-fire">
+          <div class="group-label">BEAM TRIGGER</div>
+          <div class="fire-buttons">
+            <button id="btn-fire-one" class="btn-action" type="button">Fire 1</button>
+            <button id="btn-fire-burst" class="btn-action" type="button">Burst ×50</button>
+            <button id="btn-fire-stream" class="btn-action btn-stream" type="button" aria-pressed="false">Stream</button>
+            <button id="btn-clear" class="btn-action btn-clear" type="button">Clear</button>
+          </div>
+        </div>
+
+        <!-- Which-Slit Detector Group -->
+        <div class="control-group group-detector">
+          <div class="group-label">WHICH-SLIT DETECTOR</div>
+          <button id="btn-detector" class="btn-detector" type="button" aria-pressed="false">
+            <span class="det-indicator"></span>
+            <span class="det-text">
+              <strong id="det-state-label">DETECTOR: OFF</strong>
+              <small id="det-sub-label">Wave Interference Active</small>
+            </span>
+          </button>
+          <label class="toggle-mini">
+            <input type="checkbox" id="chk-theory" checked>
+            <span>Show Wave Curve</span>
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <!-- Modal Drawer (Missions / Encyclopedia / Badges) -->
+    <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 id="modal-title" class="modal-title">Lab Missions</h2>
+          <button id="btn-modal-close" class="btn-close" type="button" aria-label="Close panel">✕</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

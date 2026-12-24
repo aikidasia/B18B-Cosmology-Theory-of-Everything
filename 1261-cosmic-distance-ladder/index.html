@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Cosmic Distance Ladder</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #060a17;
+      --panel-bg: rgba(10, 17, 36, 0.88);
+      --panel-border: rgba(110, 168, 254, 0.3);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --gold: #fbbf24;
+      --rose: #fb7185;
+      --violet: #c084fc;
+      --font-ui: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #ladder-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay container: clicks pass through except on interactive controls */
+    #hud-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ================= TITLE OVERLAY ================= */
+    #title-screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+      background: radial-gradient(circle at center, rgba(8, 14, 32, 0.45) 0%, rgba(4, 7, 18, 0.82) 100%);
+      text-align: center;
+      z-index: 30;
+    }
+
+    .title-card {
+      max-width: 580px;
+      width: 100%;
+      background: rgba(9, 16, 36, 0.88);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 20px;
+      padding: 28px 26px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(56, 189, 248, 0.14);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      font-weight: 700;
+      background: linear-gradient(95deg, #38bdf8 0%, #34d399 35%, #fbbf24 70%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 20px rgba(56, 189, 248, 0.18);
+    }
+
+    .title-sub {
+      margin: 0 auto 20px;
+      font-size: clamp(14px, 2vw, 16px);
+      line-height: 1.5;
+      color: #cbd5e1;
+      max-width: 480px;
+    }
+
+    .rung-preview-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 22px;
+    }
+
+    .rung-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #e2e8f0;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 28px;
+      border-radius: 12px;
+      border: 1.5px solid #7dd3fc;
+      background: linear-gradient(135deg, #0284c7 0%, #2563eb 55%, #7c3aed 100%);
+      color: #ffffff;
+      font-family: var(--font-ui);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(15, 23, 42, 0.88);
+      color: #e2e8f0;
+      font-family: var(--font-ui);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(30, 41, 59, 0.95);
+      border-color: var(--cyan);
+    }
+
+    .title-best {
+      margin-top: 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--gold);
+    }
+
+    /* ================= TOP TELEMETRY BAR ================= */
+    #top-hud {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 11px;
+      padding: 6px 12px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .stat-value.warn {
+      color: var(--rose);
+    }
+
+    .stat-value.good {
+      color: var(--emerald);
+    }
+
+    .stat-value.gold {
+      color: var(--gold);
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: #e2e8f0;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      backdrop-filter: blur(6px);
+    }
+
+    .icon-btn:hover {
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    /* ================= TARGET DOSSIER CARD (LEFT SIDE) ================= */
+    #target-card {
+      position: absolute;
+      top: 68px;
+      left: max(14px, env(safe-area-inset-left));
+      width: min(335px, calc(100vw - 28px));
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.2s ease;
+    }
+
+    #target-card.anchor-mode {
+      border-color: rgba(251, 191, 36, 0.78);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 22px rgba(251, 191, 36, 0.18);
+    }
+
+    .target-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .target-icon-wrap {
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .target-icon-wrap img {
+      width: 46px;
+      height: 46px;
+      object-fit: contain;
+    }
+
+    .target-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 2px;
+    }
+
+    #target-card.anchor-mode .target-badge {
+      color: var(--gold);
+    }
+
+    .target-name {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.15;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .target-desc {
+      margin: 0 0 10px;
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: #cbd5e1;
+    }
+
+    .clue-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .clue-item {
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: #e2e8f0;
+      background: rgba(30, 41, 59, 0.72);
+      border-left: 3px solid var(--cyan);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    #target-card.anchor-mode .clue-item {
+      border-left-color: var(--gold);
+    }
+
+    .feedback-banner {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      font-weight: 400;
+    }
+
+    .feedback-banner.success {
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.65);
+      color: #d1fae5;
+    }
+
+    .feedback-banner.error {
+      background: rgba(244, 63, 94, 0.18);
+      border: 1px solid rgba(251, 113, 133, 0.7);
+      color: #ffe4e6;
+    }
+
+    .feedback-banner strong {
+      display: block;
+      margin-bottom: 2px;
+      font-size: 13px;
+    }
+
+    /* ================= BOTTOM NUMBER-LINE SLIDER DOCK ================= */
+    #slider-dock {
+      position: absolute;
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      bottom: max(10px, env(safe-area-inset-bottom));
+      background: rgba(8, 14, 31, 0.94);
+      border: 1.5px solid rgba(110, 168, 254, 0.35);
+      border-radius: 16px;
+      padding: 10px 14px 12px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 -6px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .dock-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .readout-box {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .readout-distance {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .readout-rung {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .rung-pills {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .rung-pill-btn {
+      min-height: 32px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .rung-pill-btn.active {
+      color: #060a17;
+      border-color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .slider-action-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .number-line-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .number-line-track-box {
+      position: relative;
+      height: 34px;
+      display: flex;
+      align-items: center;
+    }
+
+    .rung-band-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(
+        90deg,
+        #38bdf8 0%,
+        #38bdf8 18%,
+        #34d399 28%,
+        #34d399 44%,
+        #a3e635 50%,
+        #a3e635 58%,
+        #fbbf24 64%,
+        #fbbf24 78%,
+        #fb7185 82%,
+        #fb7185 90%,
+        #c084fc 94%,
+        #c084fc 100%
+      );
+      opacity: 0.72;
+      pointer-events: none;
+    }
+
+    #distance-slider {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      margin: 0;
+      appearance: none;
+      -webkit-appearance: none;
+      background: transparent;
+      cursor: pointer;
+      height: 34px;
+    }
+
+    #distance-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--cyan);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.9);
+      cursor: grab;
+    }
+
+    #distance-slider::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--cyan);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.9);
+      cursor: grab;
+    }
+
+    .scale-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      padding: 0 2px;
+    }
+
+    #btn-lock {
+      min-height: 48px;
+      padding: 10px 20px;
+      font-size: 15px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* ================= MODALS (TUTORIAL, WIZARD, GLOSSARY, SUMMARY) ================= */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 7, 18, 0.76);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+      z-index: 40;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: calc(100dvh - 36px);
+      overflow-y: auto;
+      background: rgba(11, 19, 41, 0.96);
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      border-radius: 18px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+    }
+
+    .modal-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+
+    .modal-body {
+      margin: 0 0 14px;
+      font-size: 15px;
+      line-height: 1.52;
+      color: #cbd5e1;
+    }
+
+    .callout-box {
+      background: rgba(15, 28, 56, 0.85);
+      border-left: 3.5px solid var(--gold);
+      border-radius: 8px;
+      padding: 10px 13px;
+      margin-bottom: 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+
+    .callout-box.tool {
+      border-left-color: var(--emerald);
+    }
+
+    .callout-box.vocab {
+      border-left-color: var(--violet);
+    }
+
+    .callout-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      margin-bottom: 3px;
+    }
+
+    .callout-box.tool .callout-title {
+      color: var(--emerald);
+    }
+
+    .callout-box.vocab .callout-title {
+      color: var(--violet);
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .glossary-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .glossary-item {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-term {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 3px;
+    }
+
+    .glossary-def {
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: #e2e8f0;
+      margin-bottom: 4px;
+    }
+
+    .glossary-ex {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .summary-stat {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .summary-stat .val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .summary-stat .lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .summary-ladder-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin: 12px 0;
+    }
+
+    .summary-rung-badge {
+      font-size: 12px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border-left: 3px solid var(--cyan);
+      color: #e2e8f0;
+    }
+
+    /* ================= RESPONSIVE MOBILE & COMPACT ================= */
+    @media (max-width: 780px) {
+      #top-hud {
+        gap: 5px;
+      }
+      .stat-pill {
+        padding: 4px 8px;
+        gap: 5px;
+      }
+      .stat-label {
+        font-size: 10px;
+      }
+      .stat-value {
+        font-size: 12.5px;
+      }
+      #target-card {
+        top: 58px;
+        padding: 10px 12px;
+        width: min(260px, calc(100vw - 24px));
+      }
+      .target-icon-wrap {
+        width: 40px;
+        height: 40px;
+      }
+      .target-icon-wrap img {
+        width: 34px;
+        height: 34px;
+      }
+      .target-name {
+        font-size: 15.5px;
+      }
+      .target-desc {
+        font-size: 12px;
+        margin-bottom: 6px;
+      }
+      .clue-item {
+        font-size: 11.5px;
+        padding: 4px 7px;
+      }
+      #slider-dock {
+        padding: 8px 10px 10px;
+      }
+      .readout-distance {
+        font-size: 14px;
+      }
+      .readout-rung {
+        font-size: 12px;
+      }
+      .rung-pill-btn {
+        min-height: 28px;
+        padding: 3px 7px;
+        font-size: 11px;
+      }
+      #btn-lock {
+        min-height: 44px;
+        padding: 8px 14px;
+        font-size: 13.5px;
+      }
+    }
+
+    @media (max-aspect-ratio: 4/5) {
+      /* Portrait phone layout: full-width compact dossier at top, ladder in middle, slider at bottom */
+      #target-card {
+        top: 56px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-height: 138px;
+        overflow-y: auto;
+      }
+      .target-desc {
+        display: none;
+      }
+      .slider-action-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .rung-pills {
+        justify-content: space-between;
+      }
+      .summary-stats {
+        grid-template-columns: 1fr;
+      }
+      .summary-ladder-list {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #top-hud {
+        top: 6px;
+      }
+      .icon-btn {
+        min-height: 36px;
+        padding: 4px 10px;
+      }
+      #target-card {
+        top: 50px;
+        max-height: calc(100dvh - 178px);
+        overflow-y: auto;
+        padding: 8px 10px;
+      }
+      .target-desc {
+        display: none;
+      }
+      .target-header {
+        margin-bottom: 6px;
+      }
+      #slider-dock {
+        bottom: 6px;
+        padding: 6px 10px 8px;
+      }
+      .dock-top-row {
+        margin-bottom: 4px;
+      }
+      .number-line-track-box {
+        height: 26px;
+      }
+      #distance-slider {
+        height: 26px;
+      }
+      #btn-lock {
+        min-height: 38px;
+        padding: 6px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="ladder-canvas"></canvas>
+
+    <div id="hud-layer">
+      <!-- TITLE SCREEN -->
+      <section id="title-screen" class="interactive" aria-label="Title Screen">
+        <div class="title-card">
+          <div class="title-eyebrow">COSMIC CARTOGRAPHY METROLOGY</div>
+          <h1 class="title-heading">Cosmic Distance Ladder</h1>
+          <p class="title-sub">
+            You can’t stretch a tape measure to Andromeda. Interlock 6 astronomical rungs—from
+            Solar System radar to deep-universe redshift—and calibrate anchor galaxies so errors
+            don’t cascade across billions of light-years!
+          </p>
+          <div class="rung-preview-strip">
+            <span class="rung-chip" style="border-color:#38bdf8">1. Radar</span>
+            <span class="rung-chip" style="border-color:#34d399">2. Parallax</span>
+            <span class="rung-chip" style="border-color:#a3e635">3. Clusters</span>
+            <span class="rung-chip" style="border-color:#fbbf24">4. Cepheids</span>
+            <span class="rung-chip" style="border-color:#fb7185">5. Type Ia SN</span>
+            <span class="rung-chip" style="border-color:#c084fc">6. Redshift</span>
+          </div>
+          <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            <button id="btn-start" class="btn-primary" type="button">START CALIBRATION</button>
+            <button id="btn-title-mute" class="btn-secondary" type="button">Sound: ON</button>
+          </div>
+          <div id="title-best-record" class="title-best hidden"></div>
+        </div>
+      </section>
+
+      <!-- GAMEPLAY TOP TELEMETRY -->
+      <header id="top-hud" class="hidden">
+        <div class="hud-group">
+          <div class="stat-pill">
+            <span class="stat-label">Target</span>
+            <span id="hud-progress" class="stat-value">1 / 12</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Score</span>
+            <span id="hud-score" class="stat-value good">0</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Cascade Error</span>
+            <span id="hud-uncertainty" class="stat-value good">±1.0%</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Anchors</span>
+            <span id="hud-anchors" class="stat-value gold">0 / 4</span>
+          </div>
+        </div>
+        <div class="hud-group">
+          <button id="btn-glossary" class="icon-btn interactive" type="button" title="Field Guide &amp; Glossary">Field Guide</button>
+          <button id="btn-mute" class="icon-btn interactive" type="button" title="Toggle Audio">Audio: ON</button>
+        </div>
+      </header>
+
+      <!-- TARGET DOSSIER CARD -->
+      <aside id="target-card" class="interactive hidden" aria-label="Active Cosmic Target">
+        <div class="target-header">
+          <div class="target-icon-wrap">
+            <img id="target-icon" src="assets/sprites/icon_planet.png" alt="Cosmic target">
+          </div>
+          <div>
+            <div id="target-badge" class="target-badge">INNER SOLAR SYSTEM</div>
+            <h2 id="target-name" class="target-name">Planet Venus</h2>
+          </div>
+        </div>
+        <p id="target-desc" class="target-desc"></p>
+        <ul id="target-clues" class="clue-list"></ul>
+        <div id="feedback-banner" class="feedback-banner hidden"></div>
+      </aside>
+
+      <!-- BOTTOM NUMBER-LINE SLIDER DOCK -->
+      <footer id="slider-dock" class="interactive hidden" aria-label="Cosmic Distance Number-Line Slider">
+        <div class="dock-top-row">
+          <div class="readout-box">
+            <span id="slider-distance-readout" class="readout-distance">0.3 AU</span>
+            <span id="slider-rung-readout" class="readout-rung">Rung 1: Radar Ranging</span>
+          </div>
+          <div id="rung-pills" class="rung-pills"></div>
+        </div>
+
+        <div class="slider-action-row">
+          <div class="number-line-wrap">
+            <div class="number-line-track-box">
+              <div class="rung-band-bar"></div>
+              <input id="distance-slider" type="range" min="-6.0" max="10.5" step="0.05" value="-5.0" aria-label="Logarithmic Cosmic Distance Number Line">
+            </div>
+            <div class="scale-ticks">
+              <span>0.1 AU</span>
+              <span>1 ly</span>
+              <span>1,000 ly</span>
+              <span>1M ly</span>
+              <span>100M ly</span>
+              <span>14B ly</span>
+            </div>
+          </div>
+
+          <button id="btn-lock" class="btn-primary" type="button">LOCK CALIBRATION</button>
+        </div>
+      </footer>
+
+      <!-- INTERACTIVE TUTORIAL & RUNG WIZARD MODAL -->
+      <div id="wizard-modal" class="modal-backdrop interactive hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+          <div id="wizard-eyebrow" class="modal-eyebrow">NEW RUNG UNLOCKED</div>
+          <h2 id="wizard-title" class="modal-title">1. Radar Ranging</h2>
+          <p id="wizard-body" class="modal-body"></p>
+          <div id="wizard-callouts"></div>
+          <div id="wizard-actions" class="modal-actions"></div>
+        </div>
+      </div>
+
+      <!-- GLOSSARY / FIELD GUIDE MODAL -->
+      <div id="glossary-modal" class="modal-backdrop interactive hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+          <div class="modal-eyebrow">OBSERVATORY FIELD GUIDE</div>
+          <h2 class="modal-title">Plain-Language Cosmic Glossary</h2>
+          <p class="modal-body">
+            Every rung of the Cosmic Distance Ladder builds on the one below it. Review key terms anytime!
+          </p>
+          <div id="glossary-list" class="glossary-grid"></div>
+          <div class="modal-actions">
+            <button id="btn-close-glossary" class="btn-primary" type="button">BACK TO LADDER</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- METROLOGIST CALIBRATION SUMMARY (WIN SCREEN) -->
+      <div id="summary-modal" class="modal-backdrop interactive hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+          <div class="modal-eyebrow">MISSION COMPLETE • ALL 6 RUNGS LOCKED</div>
+          <h2 id="summary-rank" class="modal-title">Master Cosmic Cartographer</h2>
+          <p id="summary-body" class="modal-body"></p>
+          <div class="summary-stats">
+            <div class="summary-stat">
+              <div id="sum-score" class="val" style="color:var(--emerald)">0</div>
+              <div class="lbl">Total Score</div>
+            </div>
+            <div class="summary-stat">
+              <div id="sum-uncertainty" class="val" style="color:var(--cyan)">±1.0%</div>
+              <div class="lbl">Cascade Error</div>
+            </div>
+            <div class="summary-stat">
+              <div id="sum-anchors" class="val" style="color:var(--gold)">4 / 4</div>
+              <div class="lbl">Anchors Bridged</div>
+            </div>
+          </div>
+          <div id="summary-rungs" class="summary-ladder-list"></div>
+          <div class="modal-actions">
+            <button id="btn-play-again" class="btn-primary" type="button">NEW CALIBRATION</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

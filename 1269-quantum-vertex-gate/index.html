@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Quantum Vertex Gate</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0b0f17;
+      color: #f8fafc;
+      font-family: 'ChakraPetch', system-ui, -apple-system, sans-serif;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+    }
+
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* === TOP HUD BAR === */
+    #hud-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
+      background: linear-gradient(180deg, rgba(11, 15, 23, 0.94) 0%, rgba(11, 15, 23, 0.72) 85%, rgba(11, 15, 23, 0) 100%);
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 13px;
+      line-height: 1.2;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-pill .lbl {
+      color: #94a3b8;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .hud-pill .val {
+      color: #f8fafc;
+      font-weight: 700;
+    }
+
+    .hud-pill.stage-pill {
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .hud-pill.mass-pill .val {
+      color: #facc15;
+    }
+
+    .hud-pill.score-pill .val {
+      color: #34d399;
+    }
+
+    .hud-btn {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      color: #e2e8f0;
+      background: rgba(20, 30, 48, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      border-radius: 10px;
+      padding: 7px 12px;
+      min-height: 36px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .hud-btn:hover:not(:disabled) {
+      border-color: #38bdf8;
+      background: rgba(30, 45, 72, 0.96);
+    }
+
+    .hud-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .hud-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .hud-btn.accent {
+      border-color: rgba(168, 85, 247, 0.6);
+      color: #f3e8ff;
+    }
+
+    /* === TUTORIAL TIP STRIP === */
+    #tutorial-strip {
+      position: fixed;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(740px, calc(100vw - 28px));
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 13px;
+      color: #e0f2fe;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    /* === CONSERVATION PAUSE HELPER BANNER === */
+    #conservation-banner {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(640px, calc(100vw - 24px));
+      background: rgba(28, 18, 14, 0.96);
+      border: 2px solid #f97316;
+      border-radius: 14px;
+      padding: 14px 18px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65);
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 25;
+    }
+
+    .cons-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .cons-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #fdba74;
+      background: rgba(249, 115, 22, 0.18);
+      border: 1px solid rgba(249, 115, 22, 0.45);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    #cons-headline {
+      margin: 0;
+      font-size: 17px;
+      color: #ffedd5;
+    }
+
+    #cons-body {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.4;
+      color: #fed7aa;
+    }
+
+    .cons-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    #cons-hint {
+      font-size: 13px;
+      color: #fde68a;
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .btn-primary {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 15px;
+      color: #0b0f17;
+      background: linear-gradient(135deg, #38bdf8, #34d399);
+      border: none;
+      border-radius: 10px;
+      padding: 11px 20px;
+      min-height: 44px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.35);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #fb923c, #facc15);
+      box-shadow: 0 4px 14px rgba(251, 146, 60, 0.35);
+    }
+
+    /* === TITLE OVERLAY (OVER LIVE ANIMATED WORLD) === */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 48%, rgba(11, 15, 23, 0.56) 0%, rgba(11, 15, 23, 0.84) 100%);
+      pointer-events: auto;
+      z-index: 30;
+    }
+
+    .title-card {
+      width: min(540px, 100%);
+      background: rgba(13, 19, 32, 0.92);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 20px;
+      padding: 28px 26px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-tiles {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .mini-tile {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      border: 2px solid;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .mini-tile small {
+      font-size: 9px;
+      font-weight: 400;
+      opacity: 0.85;
+    }
+
+    .title-kicker {
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #38bdf8;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .title-card h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 42px);
+      line-height: 1.08;
+      letter-spacing: 0.02em;
+      color: #f8fafc;
+    }
+
+    .title-sub {
+      margin: 0 0 22px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .title-cta {
+      width: 100%;
+      max-width: 280px;
+      font-size: 17px;
+      padding: 13px 24px;
+    }
+
+    .title-meta {
+      margin-top: 14px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    /* === MODAL BACKDROP & DIALOGS === */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 11, 18, 0.78);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+      z-index: 40;
+    }
+
+    .modal-card {
+      width: min(560px, 100%);
+      max-height: min(88dvh, 680px);
+      overflow-y: auto;
+      background: #101726;
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-wide {
+      width: min(680px, 100%);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 20px;
+      color: #f8fafc;
+    }
+
+    #wizard-badge {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 6px;
+      padding: 3px 9px;
+    }
+
+    #wizard-title {
+      margin: 0;
+      font-size: 22px;
+      color: #f8fafc;
+    }
+
+    #wizard-body {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      white-space: pre-line;
+    }
+
+    .wizard-formula {
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #f3e8ff;
+      text-align: center;
+    }
+
+    .wizard-realworld {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: #a7f3d0;
+    }
+
+    /* === STANDARD MODEL PERIODIC TABLE MODAL === */
+    #glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .sm-tile {
+      font-family: inherit;
+      border: 1.5px solid;
+      border-radius: 10px;
+      padding: 6px 4px;
+      min-height: 62px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+    }
+
+    .sm-tile.selected {
+      box-shadow: 0 0 0 2px #f8fafc;
+      transform: translateY(-1px);
+    }
+
+    .sm-tile.sm-empty {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .sm-charge {
+      font-size: 10px;
+      font-weight: 700;
+      align-self: flex-end;
+      padding-right: 3px;
+    }
+
+    .sm-sym {
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .sm-name {
+      font-size: 10px;
+      color: #cbd5e1;
+      opacity: 0.85;
+    }
+
+    #glossary-detail {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .detail-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .detail-pill {
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      border: 2px solid;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .detail-head h4 {
+      margin: 0 0 3px;
+      font-size: 16px;
+      color: #f8fafc;
+    }
+
+    .detail-fam {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .detail-stats {
+      margin: 0;
+      font-size: 12.5px;
+      color: #cbd5e1;
+    }
+
+    .detail-summary, .detail-real {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: #e2e8f0;
+    }
+
+    .detail-real {
+      color: #a7f3d0;
+    }
+
+    /* === CURATOR LOG & STAGE SELECTOR === */
+    #stage-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+    }
+
+    .stage-chip {
+      font-family: inherit;
+      text-align: left;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 10px;
+      padding: 9px 11px;
+      color: #e2e8f0;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stage-chip.active {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .stage-chip.locked {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .stage-chip strong {
+      font-size: 13px;
+      color: #38bdf8;
+    }
+
+    .stage-chip span {
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    #log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .log-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      border-radius: 10px;
+      padding: 8px 11px;
+    }
+
+    .log-sym {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: rgba(52, 211, 153, 0.16);
+      border: 1px solid #34d399;
+      color: #6ee7b7;
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .log-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .log-mass {
+      font-size: 11.5px;
+      color: #facc15;
+      margin-left: 6px;
+    }
+
+    .log-note {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .log-empty {
+      font-size: 13px;
+      color: #94a3b8;
+      padding: 12px;
+      text-align: center;
+    }
+
+    @media (max-width: 700px) {
+      #hud-bar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: max(8px, env(safe-area-inset-top)) 10px 6px max(50px, env(safe-area-inset-left));
+        gap: 6px;
+      }
+      .hud-group {
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        gap: 5px;
+      }
+      .hud-pill {
+        padding: 4px 7px;
+        font-size: 11px;
+        gap: 4px;
+      }
+      .hud-pill .lbl {
+        font-size: 10px;
+      }
+      .hud-btn {
+        padding: 5px 6px;
+        font-size: 11px;
+        min-height: 36px;
+        flex: 1;
+        text-align: center;
+        white-space: nowrap;
+      }
+      #tutorial-strip {
+        font-size: 12px;
+        padding: 6px 12px;
+      }
+    }
+
+    @media (max-height: 500px) {
+      #title-overlay {
+        padding: 10px;
+      }
+      .title-card {
+        padding: 14px 18px;
+        border-radius: 14px;
+      }
+      .title-tiles {
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      .mini-tile {
+        width: 36px;
+        height: 36px;
+        font-size: 14px;
+      }
+      .title-card h1 {
+        font-size: 24px;
+        margin-bottom: 6px;
+      }
+      .title-sub {
+        font-size: 12.5px;
+        margin-bottom: 12px;
+      }
+      .title-cta {
+        padding: 9px 18px;
+        min-height: 38px;
+        font-size: 15px;
+      }
+      .title-meta {
+        margin-top: 8px;
+        font-size: 11px;
+      }
+      .modal-backdrop {
+        padding: 8px;
+      }
+      .modal-card {
+        padding: 12px 16px;
+        gap: 6px;
+        max-height: 94dvh;
+      }
+      #wizard-title {
+        font-size: 17px;
+      }
+      #wizard-body {
+        font-size: 12.5px;
+        line-height: 1.35;
+      }
+      .wizard-formula, .wizard-realworld {
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+      .btn-primary {
+        padding: 8px 16px;
+        min-height: 38px;
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div class="ui-layer">
+    <!-- TOP HUD -->
+    <header id="hud-bar" class="hidden">
+      <div class="hud-group">
+        <div class="hud-pill stage-pill">
+          <span class="val" id="hud-stage">S1: Protons</span>
+          <span class="lbl" id="hud-progress">0/2</span>
+        </div>
+        <div class="hud-pill mass-pill">
+          <span class="lbl">Mass</span>
+          <span class="val" id="hud-mass">0 u</span>
+        </div>
+        <div class="hud-pill score-pill">
+          <span class="lbl">Score</span>
+          <span class="val" id="hud-score">0</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button id="btn-clear-slots" class="hud-btn" type="button" title="Clear slots">Clear</button>
+        <button id="btn-pause" class="hud-btn" type="button" title="Space to pause/resume">⏸ Pause</button>
+        <button id="btn-glossary" class="hud-btn accent" type="button" title="Standard Model Table [T]">Table</button>
+        <button id="btn-log" class="hud-btn" type="button" title="Curator Log &amp; Stages [L]">Log</button>
+        <button id="btn-mute" class="hud-btn" type="button" title="Toggle Audio [M]">🔊</button>
+      </div>
+    </header>
+
+    <!-- TUTORIAL / CONTROL TIP STRIP -->
+    <div id="tutorial-strip" class="hidden"></div>
+
+    <!-- SAFE CONSERVATION PAUSE HELPER -->
+    <section id="conservation-banner" class="hidden" role="alert">
+      <div class="cons-top">
+        <span class="cons-tag">CONSERVATION PAUSE • NO SCORE LOST</span>
+      </div>
+      <h3 id="cons-headline">Electric Charge Mismatch!</h3>
+      <p id="cons-body"></p>
+      <div class="cons-footer">
+        <span id="cons-hint"></span>
+        <button id="btn-fix-mismatch" class="btn-primary btn-amber" type="button">Clear Mismatch &amp; Resume</button>
+      </div>
+    </section>
+
+    <!-- TITLE SCREEN OVERLAY -->
+    <section id="title-overlay">
+      <div class="title-card">
+        <div class="title-tiles" aria-hidden="true">
+          <div class="mini-tile" style="background:#2b1812;border-color:#f97316;color:#fed7aa">u<small>Quark</small></div>
+          <div class="mini-tile" style="background:#0d2229;border-color:#06b6d4;color:#cffafe">e⁻<small>Lepton</small></div>
+          <div class="mini-tile" style="background:#201533;border-color:#a855f7;color:#f3e8ff">g<small>Boson</small></div>
+          <div class="mini-tile" style="background:#2d2614;border-color:#facc15;color:#fefce8">H⁰<small>Higgs</small></div>
+        </div>
+        <div class="title-kicker">Standard Model Feynman Vertex Puzzle</div>
+        <h1>Quantum Vertex Gate</h1>
+        <p class="title-sub">
+          Route fundamental quantum fields along the conveyor to assemble Protons, Neutrons, Atoms, and Beta-Decay chains while conserving Electric Charge, Color Charge, and Lepton Number.
+        </p>
+        <button id="btn-start" class="btn-primary title-cta" type="button">Start Curating</button>
+        <div class="title-meta">Click / Tap or Drag tiles • Keys 1–4 &amp; Space • 17 Fundamental Fields</div>
+      </div>
+    </section>
+
+    <!-- EDUCATIONAL WIZARD / STAGE CLEAR MODAL -->
+    <section id="wizard-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <span id="wizard-badge">TUTORIAL</span>
+        <h2 id="wizard-title">Welcome, Particle Curator!</h2>
+        <p id="wizard-body"></p>
+        <div id="wizard-formula" class="wizard-formula hidden"></div>
+        <div id="wizard-realworld" class="wizard-realworld hidden"></div>
+        <button id="wizard-next-btn" class="btn-primary" type="button">Next →</button>
+      </div>
+    </section>
+
+    <!-- STANDARD MODEL PERIODIC TABLE GLOSSARY MODAL -->
+    <section id="glossary-modal" class="modal-backdrop hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h2>Standard Model Periodic Table (17 Fields)</h2>
+          <button id="btn-close-glossary" class="hud-btn" type="button">Close</button>
+        </div>
+        <div id="glossary-grid"></div>
+        <div id="glossary-detail"></div>
+      </div>
+    </section>
+
+    <!-- CURATOR LOG / DETECTOR READOUT & STAGE SELECTOR MODAL -->
+    <section id="log-modal" class="modal-backdrop hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h2>Curator Log &amp; Stage Blueprints</h2>
+          <button id="btn-close-log" class="hud-btn" type="button">Close</button>
+        </div>
+        <div id="stage-grid"></div>
+        <div id="log-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
